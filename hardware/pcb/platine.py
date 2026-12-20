@@ -2,13 +2,13 @@
 Netze/Belegung (22.11.2026):
   Tank:  Geber → R1 150Ω Pull-up (+5V), R2 10k + C4 100n → A2; D3 TVS.   Kette K1..K8 (PhotoMOS) über RC1..RC8 → X2 A/B
   Öl:    Fühler → R3 1k Pull-up, R4 10k + C5 100n → A1 (wie ArduinoTog); D4 TVS
-  TOG:   D6 → R5 1k → X2/3 (wie ArduinoTog direkt, Strom begrenzt)
-  ABS:   D5 → R6 100Ω → Q1 2N7002 (Drain → X2/4, zieht Leitung nach Masse; Code: D5 HIGH = Warnung unterdrückt)
-  Versorgung: X1 +12V → F1 PTC 30V → D2 TVS SMBJ18CA (bidirektional, vor der Verpoldiode) → D1 SS34 → R8 22Ω → C1, U1 L78M05 → +5V (C2, C3) → Nano 5V
-Relais-Steuerung: D2,D3,D4,D7,D8,D9,D10,D11 (D5/D6 frei für ArduinoTog).
-Stand 20.12.2026 (Review): PhotoMOS auf echtes AQY212GS-Raster (2,54 mm), F1 1812L050/30, R8 22Ω vor U1 + Kühlfahne voll an Masse
-+ 10 Vias daneben, RL 680Ω, TVS Öl/Geber SMAJ12A, 2 zusätzliche Befestigungslöcher links, TVS vor Verpoldiode,
-Q1 AO3400A + TVS (DA1 ABS, DT1 TOG), R1 2010.
+  TOG:   Nano-Pin D6 → R5 1k → X2/3 (wie ArduinoTog direkt, Strom begrenzt); BAT54 DD1 (Anode D6-Knoten hinter R5, Kathode +5V) klemmt den Nano-Pin bei Überspannung am TOG-Draht auf +5V+0,3V, DT1 SMAJ15A gegen Bordspannungsspitzen
+  ABS:   D5 → R6 100Ω → Q1 AO3400A (Drain → X2/4, zieht Leitung nach Masse; Code: D5 HIGH = Warnung unterdrückt)
+  Versorgung: X1 +12V (Zündungsplus Kl. 15) → F1 PTC 30V → D2 TVS SMBJ18CA (bidirektional, vor der Verpoldiode) → D1 SS34 → C1 → U1 Schaltreglermodul Traco TSR 1-2450 (SIP-3: 1 +Vin, 2 GND, 3 +Vout; 78xx-pinkompatibel) → +5V (C2, C3) → Nano 5V
+Relais-Steuerung: Nano-Pins D2,D3,D4,D7,D8,D9,D10,D11 (Nano-Pins D5/D6 für TOG/ABS; auf der Platine gibt es keine Bauteile D5/D6).
+Stand 20.12.2026 (Review + Swarm-Abnahme): PhotoMOS auf echtes AQY212GS-Raster (2,54 mm), F1 1812L050/30, Schaltreglermodul statt L78M05+R8,
+RL 680Ω, RC1 120Ω (Kettenlücke), TVS Öl/Geber SMAJ12A, 2 zusätzliche Befestigungslöcher links, TVS vor Verpoldiode,
+Q1 AO3400A + TVS (DA1 ABS SMAJ15A, DT1 TOG SMAJ15A) + Klemmdiode DD1 BAT54, R1 2010.
 """
 import pcbnew
 from pcbnew import VECTOR2I, FromMM as MM, ToMM
@@ -58,10 +58,10 @@ def via(n, x, y):
     v.SetNet(net(n)); B.Add(v)
 
 
-def gndvia(f, num, dx=0, dy=0):
+def gndvia(f, num, dx=0, dy=0, w=0.5):
     x, y = P(f, num); vx, vy = x + dx, y + dy
     if dx or dy:
-        track("GND", [(x, y), (vx, vy)], 0.5)
+        track("GND", [(x, y), (vx, vy)], w)
     via("GND", vx, vy)
 
 
@@ -87,7 +87,7 @@ NP = lambda n: P(*nano(n))
 REL_X = [10, 19, 28, 37, 46, 55, 64, 73]
 DRV = ["D11", "D10", "D9", "D8", "D7", "D4", "D3", "D2"]          # links → rechts
 DRV_PIN = {"D2": 5, "D3": 6, "D4": 7, "D7": 10, "D8": 11, "D9": 12, "D10": 13, "D11": 14}
-RVAL = {"D2": "2R0", "D3": "3R9", "D4": "8R2", "D7": "16R", "D8": "33R", "D9": "62R", "D10": "130R", "D11": "270R"}
+RVAL = {"D2": "2R0", "D3": "3R9", "D4": "8R2", "D7": "16R", "D8": "33R", "D9": "62R", "D10": "130R", "D11": "120R"}   # D11 = RC1: 120 Ω statt 270 Ω (Kettenlücke)
 YC, YK = 17.0, 22.4
 YR = YK + 3.0 + 3.0
 LEVEL = {"D2": 1, "D3": 2, "D4": 3, "D7": 4, "D8": 5, "D9": 6, "D10": 7, "D11": 1}
@@ -152,8 +152,8 @@ DA1 = place("DA1", "Diode_SMD", "D_SMA", 56.0, ab[1], 0, "SMAJ15A")
 setnet(DA1, 1, "ABS"); setnet(DA1, 2, "GND")
 track("ABS", [(d_[0], ab[1]), P(DA1, 1)])
 gndvia(DA1, 2, 2.0, 0)
-# TOG: SMAJ12A zwischen den Leitungen TOG (y=3) und ABS (y=6,5), Anode über Via an Masse
-DT1 = place("DT1", "Diode_SMD", "D_SMA", 33.0, 4.75, 0, "SMAJ12A")
+# TOG: SMAJ15A (Vbr min 16,7 V, Review 20.12.: SMAJ12A leitet evtl. schon bei 14,4 V) zwischen den Leitungen TOG (y=3) und ABS (y=6,5), Anode über Via an Masse
+DT1 = place("DT1", "Diode_SMD", "D_SMA", 33.0, 4.75, 0, "SMAJ15A")
 setnet(DT1, 1, "TOG"); setnet(DT1, 2, "GND")
 track("TOG", [P(DT1, 1), (P(DT1, 1)[0], P(R5, 1)[1])])
 gndvia(DT1, 2, 1.9, 0)
@@ -167,60 +167,63 @@ for n, nn, tx in ((9, "D6", P(R5, 2)), (8, "D5", P(R6, 1))):
     else:
         track(nn, [(px, py), (px, 14.0), (vx, 14.0), (vx, vy)], 0.4, pcbnew.B_Cu)
 
+# Klemmdiode DD1 BAT54 (SOT-23: 1 Anode, 2 n.c., 3 Kathode): Anode am D6-Knoten HINTER R5 (Nano-Seite), Kathode +5V.
+# Platzierung hinter R5, damit R5 (1k) den Fehlerstrom aus dem TOG-Draht begrenzt ((14,4-5,3)/1k ≈ 9 mA in die +5V-Schiene) und die Diode
+# nur den Pin schützt, nicht die Leitung belastet; zwischen den Nano-Sockelreihen (unter dem Nano, Platz ≥ 8 mm) in Nähe des Pins D6.
+DD1 = place("DD1", "Package_TO_SOT_SMD", "SOT-23", 24.68, 47.6, 0, "BAT54")
+setnet(DD1, 1, "D6"); setnet(DD1, 3, "+5V")
+d6p = NP(9)
+track("D6", [d6p, (d6p[0], 44.0), (P(DD1, 1)[0], 44.0), P(DD1, 1)])
+track("+5V", [P(DD1, 3), (P(DD1, 3)[0], 49.6), (NP(27)[0], 49.6), NP(27)], 0.5)
+
 # ---------------- Versorgung (rechts unten) ----------------
-# Reihenfolge (Review V1/V2/W2): X1 +12V → F1 → D2 (TVS, bidirektional, vor der Verpoldiode) → D1 → R8 22Ω → C1 + U1
+# Reihenfolge (Review V1/V2/W2, Abnahme 20.12.): X1 +12V → F1 → D2 (TVS, bidirektional, vor der Verpoldiode) → D1 → C1 → Schaltreglermodul U1 → +5V
 TB4b = "TerminalBlock_Phoenix_MKDS-1,5-4-5.08_1x04_P5.08mm_Horizontal"
 X1 = place("X1", "TerminalBlock_Phoenix", TB4b, 16.5, 85.5, 0, "Oel|Geber|GND|+12V")   # 2,5 mm nach rechts: Platz für Loch H5
 x1 = {n: P(X1, n) for n in (1, 2, 3, 4)}
 o1 = sorted(x1, key=lambda n: x1[n][0])
 OEL_T, GEB_T, GND_T, V12_T = o1
 setnet(X1, OEL_T, "OEL"); setnet(X1, GEB_T, "GEBER"); setnet(X1, GND_T, "GND"); setnet(X1, V12_T, "+12V")
-F1 = place("F1", "Fuse", "Fuse_1812_4532Metric", 39.8, 81, 0, "PTC 0.5A 30V")      # 1812L050/30
+F1 = place("F1", "Fuse", "Fuse_1812_4532Metric", 39.8, 81, 0, "PTC-Sicherung 1812L050/30 (0.5A hold, 30V)")
 D2 = place("D2", "Diode_SMD", "D_SMB", 46.0, 78.85, 90, "SMBJ18CA")                 # bidirektional: Pad 1/2 egal
 D1 = place("D1", "Diode_SMD", "D_SMA", 52.5, 81, 180, "SS34")
-R8 = place("R8", "Resistor_SMD", "R_2512_6332Metric", 60.0, 81, 0, "22R 1W")
-C1 = place("C1", "Capacitor_SMD", "C_1206_3216Metric", 69.5, 78.5, 90, "10u 50V")
-U1 = place("U1", "Package_TO_SOT_SMD", "TO-252-2", 60, 70, 180, "L78M05")
-C2 = place("C2", "Capacitor_SMD", "C_1206_3216Metric", 70, 66, 90, "10u 25V")
-C3 = place("C3", "Capacitor_SMD", "C_0805_2012Metric", 74, 66, 90, "100n")
+# Schaltreglermodul Traco TSR 1-2450 (Datenblatt Rev. 08.10.2026, tracopower.com): SIP-3, Pin 1 +Vin, 2 GND, 3 +Vout, Raster 2,54, Höhe 10,1 mm,
+# 6,5…36 V → 5 V / 1 A, keine Pflicht-Kondensatoren (bei Vin > 32 V extern 22 µF/50 V; hier Vin < 29 V durch D2). Datenblatt: keine Leiterbahnen unter dem Modul.
+U1 = place("U1", "Converter_DCDC", "Converter_DCDC_TRACO_TSR-1_THT", 61.5, 78.0, 0, "TSR 1-2450")
+C1 = place("C1", "Capacitor_SMD", "C_1206_3216Metric", 56.5, 76.0, 90, "10u 50V")   # Pufferkondensator am Moduleingang (optional laut Datenblatt)
+C2 = place("C2", "Capacitor_SMD", "C_1206_3216Metric", 72.5, 78.5, 90, "10u 25V")   # Ausgang (max. 470 µF laut Datenblatt)
+C3 = place("C3", "Capacitor_SMD", "C_0805_2012Metric", 74.8, 78.0, 90, "100n")
 setnet(F1, 1, "+12V"); setnet(F1, 2, "12V_F")
 setnet(D1, 2, "12V_F"); setnet(D1, 1, "12V_P")           # Pad 2 = Anode
 d2lo = 1 if P(D2, 1)[1] > P(D2, 2)[1] else 2             # unteres Pad liegt auf der 12V_F-Schiene (y = 81)
 setnet(D2, d2lo, "12V_F"); setnet(D2, 3 - d2lo, "GND")
-setnet(R8, 1, "12V_P"); setnet(R8, 2, "12V_R")
-for c, top in ((C1, "12V_R"), (C2, "+5V"), (C3, "+5V")):
+for c, top in ((C1, "12V_P"), (C2, "+5V"), (C3, "+5V")):
     pa, pb = P(c, 1), P(c, 2)
     hi, lo = (1, 2) if pa[1] > pb[1] else (2, 1)         # hi = unteres Pad
     setnet(c, hi, top); setnet(c, lo, "GND")
-setnet(U1, 1, "12V_R"); setnet(U1, 3, "+5V"); setnet(U1, 2, "GND")
+setnet(U1, 1, "12V_P"); setnet(U1, 2, "GND"); setnet(U1, 3, "+5V")
 v = x1[V12_T]
 track("+12V", [v, (v[0], P(F1, 1)[1]), P(F1, 1)], 0.8)
 track("12V_F", [P(F1, 2), P(D1, 2)], 0.8)                # läuft durch das untere D2-Pad (gleiches Netz)
-track("12V_P", [P(D1, 1), P(R8, 1)], 0.8)
-uin = P(U1, 1); uout = P(U1, 3)
-xv = 67.54                                                # senkrechte 12V_R-Leitung rechts neben U1
-track("12V_R", [P(R8, 2), (xv, P(R8, 2)[1]), (xv, uin[1]), uin], 0.8)
-c1p = [P(C1, n) for n in (1, 2) if pad(C1, n).GetNetname() == "12V_R"][0]
+uin = P(U1, 1); uout = P(U1, 3); ugnd = P(U1, 2)
+track("12V_P", [P(D1, 1), (uin[0], P(D1, 1)[1]), uin], 0.8)
+c1p = [P(C1, n) for n in (1, 2) if pad(C1, n).GetNetname() == "12V_P"][0]
 c1g = [n for n in (1, 2) if pad(C1, n).GetNetname() == "GND"][0]
-track("12V_R", [c1p, (xv, c1p[1])], 0.8)
-gndvia(D2, 3 - d2lo, 0, -1.6); gndvia(C1, c1g, 0, -1.3)
-# Kühlfahne U1 (Pad 2): voll an die Massefläche (keine Wärmefalle), 11 Vias NEBEN dem Pad (Lot läuft nicht ab) + kurze Stege zum Pad
-pad(U1, 2).SetLocalZoneConnection(pcbnew.ZONE_CONNECTION_FULL)
-tab = P(U1, 2)
-tw, th = 6.4, 5.8
-for vy in (-2.1, -0.7, 0.7, 2.1):                                       # links der Fahne
-    via("GND", tab[0] - tw / 2 - 1.2, tab[1] + vy); track("GND", [(tab[0] - tw / 2 - 1.2, tab[1] + vy), (tab[0] - tw / 2 + 0.3, tab[1] + vy)], 0.6)
-for vx in (-2.6, -0.9, 0.9, 2.6):                                       # unterhalb
-    via("GND", tab[0] + vx, tab[1] + th / 2 + 1.2); track("GND", [(tab[0] + vx, tab[1] + th / 2 + 1.2), (tab[0] + vx, tab[1] + th / 2 - 0.3)], 0.6)
-for vx in (-2.0, 0.0, 2.0):                                             # oberhalb
-    via("GND", tab[0] + vx, tab[1] - th / 2 - 1.2); track("GND", [(tab[0] + vx, tab[1] - th / 2 - 1.2), (tab[0] + vx, tab[1] - th / 2 + 0.3)], 0.6)
+track("12V_P", [(c1p[0], P(D1, 1)[1]), c1p], 0.8)
+# D2-Stoßstrompfad (Review K3): 3 Vias am Masse-Pad statt 1
+for dx in (0.0, 1.5, -1.5):
+    gndvia(D2, 3 - d2lo, dx, -1.6, 0.8)
+gndvia(C1, c1g, 0, -1.3)
+gndvia(U1, 2, 0, 2.0, 0.6)                              # Modul-Masse zusätzlich an die Fläche
+# +5V: Modul-Ausgang → Ausgangskondensatoren (y = 80,5) → senkrecht rechts hinauf zum Nano-5V-Pin
+xr = 76.5
+track("+5V", [uout, (uout[0], 80.5), (xr, 80.5), (xr, 61.0), (NP(27)[0], 61.0), NP(27)], 0.8)
 for c in (C2, C3):
     pp = [P(c, n) for n in (1, 2) if pad(c, n).GetNetname() == "+5V"][0]
     gn = [n for n in (1, 2) if pad(c, n).GetNetname() == "GND"][0]
-    track("+5V", [uout, (pp[0], uout[1]), pp], 0.8)
+    track("+5V", [pp, (pp[0], 80.5)], 0.8)
     gndvia(c, gn, 0, -1.3)
 y5 = 61.0
-track("+5V", [uout, (uout[0], y5), (NP(27)[0], y5), NP(27)], 0.8)
 y5b = 62.6
 track("+5V", [(NP(27)[0], y5), (30.0, y5), (30.0, y5b)], 0.6)
 via("+5V", 30.0, y5b)
@@ -249,7 +252,7 @@ track("+5V", [(8.0, y5b), P(R3, top_(R3))], 0.5)
 oel = P(R4, bot_(R4)); yo = oel[1] + 1.6
 track("OEL", [oel, (oel[0], yo), (11.0, yo), (11.0, 79.0), (x1[OEL_T][0], 81.0), x1[OEL_T]])
 track("OEL", [P(R3, bot_(R3)), (8.0, yo), (11.0, yo)])
-R1 = place("R1", "Resistor_SMD", "R_2010_5025Metric", 26.5, 70.0, 0, "150R 0.75W")
+R1 = place("R1", "Resistor_SMD", "R_2010_5025Metric", 26.5, 70.0, 0, "150R 5% 0.75W")
 setnet(R1, 1, "GEBER"); setnet(R1, 2, "+5V")
 geb = P(R2, bot_(R2))
 track("GEBER", [geb, (geb[0], P(R1, 1)[1]), P(R1, 1)])
@@ -275,23 +278,24 @@ for layer in (pcbnew.B_Cu, pcbnew.F_Cu):
     B.Add(z)
 
 # Bezeichner, die auf der Platine keinen Platz haben (Kante/Pads/Nachbarteile), nur in der Fertigungslage F.Fab (Review N2)
-for ref in ("D2", "D4", "R2", "R4", "C4", "C5", "X1", "X2"):
+for ref in ("D2", "D4", "R2", "R4", "C2", "C3", "C4", "C5", "DD1", "X1", "X2"):
     B.FindFootprintByReference(ref).Reference().SetLayer(pcbnew.F_Fab)
 
 # Beschriftung
 def text(s, x, y, size=1.2, layer=pcbnew.F_SilkS):
     t = pcbnew.PCB_TEXT(B); t.SetText(s); t.SetPosition(VECTOR2I(MM(x), MM(y))); t.SetLayer(layer)
     t.SetTextSize(VECTOR2I(MM(size), MM(size))); t.SetTextThickness(MM(size * 0.15)); B.Add(t)
-text("BETTY-WANDLER v1  Tank + Oel/TOG", 58, 90.3, 1.0)
+text("BETTY-WANDLER v2  Tank + Oel/TOG", 58, 90.3, 1.0)
 for n_, lbl in zip(o1, ("OEL", "GEBER", "GND", "+12V")):
     text(lbl, x1[n_][0], 78.6, 1.0)
-for n_, lbl in zip(order, ("TANK-A", "TANK-B", "TOG", "ABS")):
-    text(lbl, x2[n_][0], 13.2, 0.8)
-text("<- USB  Nano: Bauteile oben", 26, 49.6, 1.2)
-text("D12 ... D2 GND RST RX TX", 27, 44.6, 0.8)
-text("D13 3V3 REF A0..A7 5V RST GND VIN", 27, 54.8, 0.8)
+for n_, lbl in zip(order, ("T-A", "T-B", "TOG", "ABS")):
+    text(lbl, x2[n_][0], 13.2, 1.0)
+text("<- USB  Nano: Bauteile oben", 26, 52.0, 1.2)
+text("D12 ... D2 GND RST RX TX", 26, 44.8, 1.0)
+text("D13 3V3 REF A0..A7 5V RST GND VIN", 27, 54.8, 1.0)
 
 ds = B.GetDesignSettings(); ds.SetCopperLayerCount(2)
+tb = B.GetTitleBlock(); tb.SetTitle("Betty-Wandler"); tb.SetRevision("v2"); tb.SetDate("2026-12-20")   # Revision erscheint im Gerber-Job (statt \"rev?\")
 # Zonen füllt kicad-cli drc --refill-zones --save-board (Fill im Skript stürzt ab)
 B.Save(__import__("os").path.join(__import__("os").path.dirname(__file__), "betty-wandler.kicad_pcb"))
 print("gespeichert")

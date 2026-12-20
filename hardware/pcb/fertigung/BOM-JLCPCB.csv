@@ -1,29 +1,29 @@
 Comment,Designator,Footprint,LCSC Part #
-Keramikkondensator 10u 50V X7R 1206,C1,1206,
-Keramikkondensator 10u 25V X7R 1206,C2,1206,
-Keramikkondensator 100n X7R 0805,"C3,C4,C5",0805,
-SS34 Schottky 40V 3A,D1,SMA,
-"SMBJ18CA TVS-Diode bidirektional 600W (Vwm 18V, Vc max 29,2V)",D2,SMB,
-SMAJ12A TVS-Diode unidirektional (Vwm 12V),"D3,D4,DT1",SMA,
-SMAJ15A TVS-Diode unidirektional (Vwm 15V),DA1,SMA,
-"PTC-Sicherung 1812L050/30 (0.5A hold, 30V)",F1,1812,
+Keramikkondensator 10u 50V X7R 1206,C1,1206,C303950
+Keramikkondensator 10u 25V X7R 1206,C2,1206,C106027
+Keramikkondensator 100n X7R 0805,"C3,C4,C5",0805,C49678
+SS34 Schottky 40V 3A (SMA),D1,SMA,C115205
+"SMBJ18CA TVS-Diode bidirektional 600W (Vwm 18V, Vc max 29,2V)",D2,SMB,C330065
+SMAJ12A TVS-Diode unidirektional (Vwm 12V),"D3,D4",SMA,C113957
+SMAJ15A TVS-Diode unidirektional (Vwm 15V),"DA1,DT1",SMA,C353478
+BAT54 Schottky 30V 200mA SOT-23 (Pin 1 Anode / Pin 3 Kathode),DD1,SOT-23,C106920
+"PTC-Sicherung 1812L050/30 (0.5A hold, 30V)",F1,1812,C151168
 Buchsenleiste 1x15 2.54mm gerade (THT),"J3,J4",PinSocket 1x15,
-"PhotoMOS-Relais Panasonic AQY212GS 60V 1.0A (SOP-4 GU, Anschlussraster 2.54mm)","K1,K2,K3,K4,K5,K6,K7,K8",SOP-4 2.54mm,
-AO3400A N-MOSFET 30V 5.7A Logic-Level,Q1,SOT-23,
-Widerstand 150Ω 1% 2010 (0.75W),R1,2010,
-Widerstand 10kΩ 1% 0805,"R2,R4",0805,
-Widerstand 1kΩ 1% 0805,"R3,R5",0805,
-Widerstand 100Ω 1% 0805,R6,0805,
-Widerstand 100kΩ 1% 0805,R7,0805,
-Widerstand 270Ω 1% 1206,RC1,1206,
-Widerstand 130Ω 1% 1206,RC2,1206,
-Widerstand 62Ω 1% 1206,RC3,1206,
-Widerstand 33Ω 1% 1206,RC4,1206,
-Widerstand 16Ω 1% 1206,RC5,1206,
-Widerstand 8.2Ω 1% 1206,RC6,1206,
-Widerstand 3.9Ω 1% 1206,RC7,1206,
-Widerstand 2.0Ω 1% 1206,RC8,1206,
-Widerstand 680Ω 1% 0805,"RL1,RL2,RL3,RL4,RL5,RL6,RL7,RL8",0805,
-Widerstand 22Ω 1% 2512 (1W),R8,2512,
-L78M05CDT-TR 5V 0.5A Längsregler,U1,TO-252-2,
+"PhotoMOS-Relais Panasonic AQY212GS 60V 1.0A (SOP-4 GU, Anschlussraster 2.54mm)","K1,K2,K3,K4,K5,K6,K7,K8",SOP-4 2.54mm,C719745
+AO3400A N-MOSFET 30V 5.7A Logic-Level,Q1,SOT-23,C20917
+Widerstand 150Ω 5% 2010 (0.75W),R1,2010,C327430
+Widerstand 10kΩ 1% 0805,"R2,R4",0805,C17414
+Widerstand 1kΩ 1% 0805,"R3,R5",0805,C17513
+Widerstand 100Ω 1% 0805,R6,0805,C17408
+Widerstand 100kΩ 1% 0805,R7,0805,C149504
+Widerstand 120Ω 1% 1206,RC1,1206,C114928
+Widerstand 130Ω 1% 1206,RC2,1206,C137390
+Widerstand 62Ω 1% 1206,RC3,1206,C4320105
+Widerstand 33Ω 1% 1206,RC4,1206,C844661
+Widerstand 16Ω 1% 1206,RC5,1206,C137382
+Widerstand 8.2Ω 1% 1206,RC6,1206,C488973
+Widerstand 3.9Ω 1% 1206,RC7,1206,C137280
+Widerstand 2.0Ω 1% 1206,RC8,1206,C137316
+Widerstand 680Ω 1% 0805,"RL1,RL2,RL3,RL4,RL5,RL6,RL7,RL8",0805,C17798
+Schaltreglermodul TSR 1-2450 (Traco 5V 1A SIP-3 THT),U1,Converter_DCDC TSR-1 SIP-3,C6886877
 "Schraubklemme 4-pol 5.08mm (Phoenix MKDS 1,5/4-5,08 oder KF128-5.08-4P)","X1,X2",TB 4P 5.08,

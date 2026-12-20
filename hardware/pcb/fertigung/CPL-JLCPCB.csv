@@ -1,7 +1,7 @@
 Designator,Mid X,Mid Y,Layer,Rotation
-C1,69.500mm,-78.500mm,Top,90
-C2,70.000mm,-66.000mm,Top,90
-C3,74.000mm,-66.000mm,Top,90
+C1,56.500mm,-76.000mm,Top,90
+C2,72.500mm,-78.500mm,Top,90
+C3,74.800mm,-78.000mm,Top,90
 C4,25.340mm,-60.200mm,Top,0
 C5,16.400mm,-60.200mm,Top,0
 D1,52.500mm,-81.000mm,Top,180
@@ -9,6 +9,7 @@ D2,46.000mm,-78.850mm,Top,90
 D3,18.600mm,-74.000mm,Top,90
 D4,7.600mm,-73.000mm,Top,90
 DA1,56.000mm,-6.500mm,Top,0
+DD1,24.680mm,-47.600mm,Top,0
 DT1,33.000mm,-4.750mm,Top,0
 F1,39.800mm,-81.000mm,Top,0
 J3,45.000mm,-42.000mm,Top,-90
@@ -29,7 +30,6 @@ R4,19.600mm,-64.000mm,Top,90
 R5,40.000mm,-3.000mm,Top,0
 R6,43.000mm,-12.300mm,Top,0
 R7,49.500mm,-12.300mm,Top,0
-R8,60.000mm,-81.000mm,Top,0
 RC1,10.000mm,-17.000mm,Top,0
 RC2,19.000mm,-17.000mm,Top,0
 RC3,28.000mm,-17.000mm,Top,0
@@ -46,6 +46,6 @@ RL5,44.730mm,-28.400mm,Top,90
 RL6,53.730mm,-28.400mm,Top,90
 RL7,62.730mm,-28.400mm,Top,90
 RL8,71.730mm,-28.400mm,Top,90
-U1,60.000mm,-70.000mm,Top,180
+U1,61.500mm,-78.000mm,Top,0
 X1,16.500mm,-85.500mm,Top,0
 X2,25.240mm,-6.500mm,Top,180
