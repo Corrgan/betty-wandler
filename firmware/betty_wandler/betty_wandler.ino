@@ -3,12 +3,13 @@
   mit Audi-A6-C5-Kombi. Platine „Betty-Wandler v1“ (22.11.2026).
 
   Tank:  T3-Tankgeber an Klemme GEBER (gegen Masse, 150 Ω Pull-up auf der Platine) → A2.
-         Ausgang: 8 Widerstände in Reihe (2,0 … 270 Ω), je per PhotoMOS-Relais überbrückt → Kombi sieht 0 … ~525 Ω.
+         Ausgang: 8 Widerstände in Reihe (2,0 … 120 Ω), je per PhotoMOS-Relais überbrückt → Kombi sieht ≈ 2,8 … 375 Ω
+         (Minimum = 8 × R_ON, nicht 0 Ω; „ohm 0“ ergibt 2,8 Ω). Größte Stufenlücke im Bereich 65 … 280 Ω: 3,95 Ω.
          Umrechnung Geber-Ω → Kombi-Ω über eine Kalibriertabelle im EEPROM (per USB einmessen, s. u.).
   Öl:    Fühler an Klemme OEL (1 kΩ Pull-up) → A1, Schwellen + Pulsmuster unverändert aus ArduinoTog
          (arduino_tog_new.ino), aber ohne delay(): läuft nicht blockierend neben der Tankanzeige.
-  TOG:   D6 → 1 kΩ → Klemme TOG (direkt wie bisher).
-  ABS:   D5 → MOSFET → Klemme ABS. Der MOSFET zieht die Leitung nach Masse, wenn D5 HIGH ist
+  TOG:   Nano-Pin D6 → 1 kΩ → Klemme TOG (direkt wie bisher; D5/D6 sind Arduino-Pins, keine Platinen-Bauteile).
+  ABS:   Nano-Pin D5 → MOSFET → Klemme ABS. Der MOSFET zieht die Leitung nach Masse, wenn D5 HIGH ist
          (bisher war D5 selbst LOW = Leitung an Masse; gleiche Wirkung, aber das Kombi kann den Pin nicht mehr beschädigen).
 
   USB-Befehle (Serieller Monitor, 115200 Baud, Zeilenende „Neue Zeile“):
@@ -21,17 +22,23 @@
                      die Tabelle wird nach Geber-Ω sortiert)
     punkt <i> <geber> <kombi>   vorhandenen Punkt i überschreiben (i < Punktzahl) oder genau einen neuen anhängen (i = Punktzahl)
     tabelle          Tabelle anzeigen     speichern   Tabelle ins EEPROM
+    Zahlen mit Punkt oder Komma, werden geprüft (Fehlermeldung bei Unsinn); Zeilen > 47 Zeichen werden verworfen (nicht gekürzt).
     Ohne „neu“ vorher gilt die Platzhalter-/gespeicherte Tabelle weiter: „hier“ hängt dann an die alten Punkte an.
 */
 #include <EEPROM.h>
+#include <math.h>
+#include <stddef.h>
 
 // ---------------- Pins ----------------
 const uint8_t PIN_TOG = 6, PIN_ABS = 5;
 const uint8_t PIN_OEL = A1, PIN_GEBER = A2;
 const uint8_t RELAIS[8] = {2, 3, 4, 7, 8, 9, 10, 11};                 // überbrücken RC8..RC1
-const float   R_KETTE[8] = {2.0, 3.9, 8.2, 16.0, 33.0, 62.0, 130.0, 270.0}; // Ω, zu RELAIS[i]
+// 120 Ω statt 270 Ω: sonst Lücke 255…272 Ω (270 > Summe der übrigen 255,1 Ω); jetzt größte Lücke im Bereich 65…280 Ω = 3,95 Ω
+const float   R_KETTE[8] = {2.0, 3.9, 8.2, 16.0, 33.0, 62.0, 130.0, 120.0}; // Ω, zu RELAIS[i]; Summe 375,1 Ω
 const float   R_ON = 0.35;           // PhotoMOS-Durchlasswiderstand AQY212GS (Datenblatt: typ. 0,34 Ω, max. 0,7 Ω; nach dem Aufbau ggf. nachmessen)
 const float   R_PULLUP_GEBER = 150.0;
+const float   HYSTERESE = 1.0;       // Ω: im Normalbetrieb nur umschalten, wenn die neue Stufe um mehr als das besser trifft (kein Flattern/Zwischenwerte)
+const uint8_t OFFEN_N = 5;           // „Geber offen“ erst nach so vielen Messungen in Folge (≈ 1,7 s) anzeigen
 
 // ---------------- Öl / TOG (aus ArduinoTog, unverändert) ----------------
 const int ANALOG_VALUES[] = {983, 939, 915, 889, 863, 839, 815, 782, 755, 726, 700, 663, 645, 621, 583, 502, 473, 449, 414, 384, 359, 332, 0};
@@ -40,8 +47,9 @@ const unsigned int HIGH_US[] = {24000, 27000, 27750, 28250, 29250, 30000, 30750,
 const uint8_t NUM_LEVELS = sizeof(ANALOG_VALUES) / sizeof(ANALOG_VALUES[0]);
 
 // ---------------- Kalibriertabelle (EEPROM) ----------------
-struct Tabelle { uint16_t magic; uint8_t n; float geber[8]; float kombi[8]; };
-const uint16_t MAGIC = 0xB377;
+struct Tabelle { uint16_t magic; uint8_t n; float geber[8]; float kombi[8]; uint16_t crc; };
+const uint16_t MAGIC = 0xB378;       // 0xB377 = alte Tabelle ohne Prüfsumme (wird verworfen)
+const uint16_t MAGIC_ALT = 0xB377;
 Tabelle tab;
 // Platzhalter bis zum Einmessen: T2-Richtwert (10 Ω voll … 73 Ω leer) → A5-Richtwert (65 Ω voll … 280 Ω leer)
 void tabelleStandard() {
@@ -49,12 +57,33 @@ void tabelleStandard() {
   tab.geber[0] = 10;  tab.kombi[0] = 65;
   tab.geber[1] = 73;  tab.kombi[1] = 280;
 }
+uint16_t crcTabelle() {                 // CRC-16/CCITT über alles vor dem crc-Feld
+  uint16_t c = 0xFFFF; const uint8_t *p = (const uint8_t *)&tab;
+  for (size_t i = 0; i < offsetof(Tabelle, crc); i++) {
+    c ^= (uint16_t)p[i] << 8;
+    for (uint8_t b = 0; b < 8; b++) c = (c & 0x8000) ? (c << 1) ^ 0x1021 : (c << 1);
+  }
+  return c;
+}
+bool zahlOk(float v) { return !isnan(v) && !isinf(v); }
+// gültig: Magic, CRC, n ≤ 8, alle Werte endlich, Geber-Ω aufsteigend (gleiche Werte ok, interpol fängt sie ab)
+bool tabelleGueltig() {
+  if (tab.magic != MAGIC || tab.n > 8 || tab.crc != crcTabelle()) return false;
+  for (uint8_t i = 0; i < tab.n; i++) {
+    if (!zahlOk(tab.geber[i]) || !zahlOk(tab.kombi[i])) return false;
+    if (i && tab.geber[i] < tab.geber[i - 1]) return false;
+  }
+  return true;
+}
 
 // ---------------- Zustand ----------------
 float geberOhm = 0, kombiSoll = 0, kombiIst = 0;
+float geberGlatt = -1;               // geglätteter Geber-Ω, −1 = noch keine gültige Messung
 int oelRoh = 0; uint8_t oelStufe = NUM_LEVELS - 1;
 bool festModus = false; float festOhm = 0;
 uint8_t aktiveMaske = 0x00;          // nach setup() sind alle Relais offen
+bool geberOffen = false;             // erst nach OFFEN_N offenen Messungen in Folge wahr
+uint8_t offenZaehler = 0;
 
 // ---------------- Hilfen ----------------
 float leseGeberOhm() {
@@ -80,12 +109,14 @@ float ohmVonMaske(uint8_t m) {
   for (uint8_t i = 0; i < 8; i++) r += (m & (1 << i)) ? R_ON : R_KETTE[i];
   return r;
 }
-void setzeAusgang(float ziel) {
+void setzeAusgang(float ziel, float hyst) {
   uint8_t best = 0; float bestFehler = 1e9;
   for (uint16_t m = 0; m < 256; m++) {
     float f = fabs(ohmVonMaske(m) - ziel);
     if (f < bestFehler) { bestFehler = f; best = m; }
   }
+  // Hysterese: bleibt die aktuelle Stufe höchstens hyst Ω schlechter als die beste, nicht umschalten
+  if (fabs(ohmVonMaske(aktiveMaske) - ziel) - bestFehler <= hyst) best = aktiveMaske;
   if (best != aktiveMaske) {
     // erst schließen, dann öffnen → kein kurzer „offener“ Zustand (= Tank leer-Sprung) beim Umschalten
     for (uint8_t i = 0; i < 8; i++) if (best & (1 << i)) digitalWrite(RELAIS[i], HIGH);
@@ -120,7 +151,19 @@ void leseOel() {
 }
 
 // ---------------- Seriell ----------------
-char zeile[48]; uint8_t zl = 0;
+char zeile[48]; uint8_t zl = 0; bool zuLang = false;
+// Zahl mit Punkt oder Komma, Bereich lo..hi, sonst false (Fehlermeldung macht der Aufrufer)
+bool leseZahl(const char *t, float lo, float hi, float &out) {
+  if (!t) return false;
+  char buf[16]; uint8_t n = 0;
+  for (; t[n] && n < sizeof(buf) - 1; n++) buf[n] = (t[n] == ',') ? '.' : t[n];
+  if (t[n]) return false;                       // zu lang
+  buf[n] = 0;
+  char *ende; double v = strtod(buf, &ende);
+  if (ende == buf || *ende || !zahlOk((float)v) || v < lo || v > hi) return false;
+  out = (float)v; return true;
+}
+void zahlFehler(const __FlashStringHelper *was) { Serial.print(F("Fehler: ")); Serial.print(was); Serial.println(F(" ungueltig (Zahl, Punkt oder Komma)")); }
 void hilfe() {
   Serial.println(F("Befehle: status | ohm <w> | auto | neu | hier <kombi> | punkt <i> <geber> <kombi> | tabelle | speichern"));
 }
@@ -147,29 +190,49 @@ void befehl(char *c) {
     Serial.print(F(" / ist ")); Serial.print(kombiIst); Serial.print(F(" Ohm (Maske 0x")); Serial.print(aktiveMaske, HEX);
     Serial.print(F(")  Oel roh ")); Serial.print(oelRoh); Serial.print(F(" Stufe ")); Serial.print(oelStufe);
     Serial.println(festModus ? F("  [FEST]") : F(""));
-    if (geberOhm >= 1000) Serial.println(F("!! Geber offen/Leitungsbruch (wird als leer angezeigt)"));
+    if (geberOffen) Serial.println(F("!! Geber offen/Leitungsbruch (wird als leer angezeigt)"));
+    else if (offenZaehler) Serial.println(F("(Geber meldet offen - noch nicht lange genug, letzter gueltiger Wert bleibt)"));
     else if (geberOhm < 2) Serial.println(F("!! Geber-Kurzschluss nach Masse? (wird als voll angezeigt)"));
   } else if (!strcmp(cmd, "ohm")) {
-    char *w = strtok(NULL, " "); if (w) { festOhm = atof(w); festModus = true; Serial.print(F("fest auf ")); Serial.println(festOhm); }
+    char *w = strtok(NULL, " "); float v;
+    if (!w) hilfe();
+    else if (!leseZahl(w, 0, 600, v)) { zahlFehler(F("ohm-Wert (0..600)")); }
+    else { festOhm = v; festModus = true; Serial.print(F("fest auf ")); Serial.println(festOhm); }
   } else if (!strcmp(cmd, "auto")) { festModus = false; Serial.println(F("Normalbetrieb"));
   } else if (!strcmp(cmd, "punkt")) {
     char *a = strtok(NULL, " "), *b = strtok(NULL, " "), *d = strtok(NULL, " ");
-    if (a && b && d) setzePunkt(atoi(a), atof(b), atof(d));
+    float g, k, iz;
+    if (!a || !b || !d) hilfe();
+    else if (!leseZahl(a, 0, 7, iz) || iz != (int)iz) zahlFehler(F("Index i (0..7, ganze Zahl)"));
+    else if (!leseZahl(b, 0, 1000, g)) zahlFehler(F("Geber-Ohm (0..1000)"));
+    else if (!leseZahl(d, 0, 600, k)) zahlFehler(F("Kombi-Ohm (0..600)"));
+    else setzePunkt((int)iz, g, k);
   } else if (!strcmp(cmd, "hier")) {
-    char *d = strtok(NULL, " ");
+    char *d = strtok(NULL, " "); float k;
     if (!d) hilfe();
+    else if (!leseZahl(d, 0, 600, k)) zahlFehler(F("Kombi-Ohm (0..600)"));
     else if (tab.n >= 8) Serial.println(F("Tabelle voll (8 Punkte) - erst \"neu\" oder \"punkt <i> ...\""));
-    else setzePunkt(tab.n, geberOhm, atof(d));
+    else if (geberOffen || geberGlatt < 0 || geberOhm < 2 || geberOhm > 1000) Serial.println(F("Fehler: kein gueltiger Geber-Wert (offen, Kurzschluss oder noch keine Messung) - nichts gespeichert"));
+    else {
+      float roh = leseGeberOhm();
+      if (roh < 1000 && fabs(roh - geberOhm) > 2.0) { Serial.print(F("Hinweis: Rohwert ")); Serial.print(roh); Serial.println(F(" Ohm weicht vom geglaetteten ab - evtl. noch ~30 s warten und wiederholen")); }
+      setzePunkt(tab.n, geberOhm, k);
+    }
   } else if (!strcmp(cmd, "neu")) { tab.n = 0; Serial.println(F("Tabelle leer - jetzt \"hier <kombi>\" je Fuellstand, dann \"speichern\" (ohne Punkte gilt 1:1)"));
   } else if (!strcmp(cmd, "tabelle")) { zeigeTabelle();
-  } else if (!strcmp(cmd, "speichern")) { EEPROM.put(0, tab); Serial.println(F("gespeichert"));
+  } else if (!strcmp(cmd, "speichern")) { tab.crc = crcTabelle(); EEPROM.put(0, tab); Serial.println(F("gespeichert"));
   } else hilfe();
 }
 void leseSeriell() {
   while (Serial.available()) {
     char ch = Serial.read();
-    if (ch == '\n' || ch == '\r') { if (zl) { zeile[zl] = 0; befehl(zeile); zl = 0; } }
+    if (ch == '\n' || ch == '\r') {
+      if (zuLang) Serial.println(F("Fehler: Zeile zu lang (max. 47 Zeichen) - verworfen"));
+      else if (zl) { zeile[zl] = 0; befehl(zeile); }
+      zl = 0; zuLang = false;
+    }
     else if (zl < sizeof(zeile) - 1) zeile[zl++] = ch;
+    else zuLang = true;
   }
 }
 
@@ -180,13 +243,16 @@ void setup() {
   for (uint8_t i = 0; i < 8; i++) { pinMode(RELAIS[i], OUTPUT); digitalWrite(RELAIS[i], LOW); }
   Serial.begin(115200);
   EEPROM.get(0, tab);
-  if (tab.magic != MAGIC || tab.n > 8) tabelleStandard();
   Serial.println(F("Betty-Wandler v1"));
+  if (!tabelleGueltig()) {
+    Serial.println(tab.magic == MAGIC_ALT ? F("Hinweis: alte Tabelle ohne Pruefsumme verworfen - Standardtabelle, bitte neu einmessen und speichern")
+                                          : F("Hinweis: keine gueltige Tabelle im EEPROM - Standardtabelle (neu einmessen und speichern)"));
+    tabelleStandard();
+  }
   hilfe();
 }
 
 unsigned long tLetzt = 0;
-float geberGlatt = -1;
 // Messen/Rechnen nur in der 250-ms-Pause zwischen zwei TOG-Pulsfolgen (togPhase 0 = Pause läuft) und nur,
 // wenn noch genug Pause übrig ist – sonst würden analogRead und die Relais-Suche die µs-genauen Pulse verzögern.
 bool pauseFrei() { return togPhase == 0 && (micros() - togStart) < togDauer - 30000UL; }
@@ -198,10 +264,20 @@ void loop() {
     tLetzt = millis();
     leseOel();
     float g = leseGeberOhm();
-    // Gleitender Mittelwert gegen Schwappen im Tank: Faktor 0,035 bei ≈ 0,35 s Messabstand → Zeitkonstante ≈ 10 s
-    geberGlatt = (geberGlatt < 0) ? g : geberGlatt + (g - geberGlatt) * 0.035;
-    geberOhm = geberGlatt;
-    kombiSoll = festModus ? festOhm : interpol(geberOhm);
-    setzeAusgang(kombiSoll);
+    bool neuBerechnen = true;
+    if (g >= 1000) {                          // „offen“: erst nach OFFEN_N Messungen in Folge übernehmen, bis dahin letzten gültigen Wert halten; 9999 nie in den Mittelwert
+      if (offenZaehler < 255) offenZaehler++;
+      if (offenZaehler >= OFFEN_N) { geberOffen = true; geberOhm = 9999; }
+      else neuBerechnen = false;              // noch nicht bestätigt: letzten Wert/Ausgang halten
+    } else {
+      // Gleitender Mittelwert gegen Schwappen im Tank: Faktor 0,035 bei ≈ 0,35 s Messabstand → Zeitkonstante ≈ 10 s
+      // Filter neu setzen beim Start und beim Übergang offen → gültig
+      geberGlatt = (geberGlatt < 0 || geberOffen) ? g : geberGlatt + (g - geberGlatt) * 0.035;
+      geberOhm = geberGlatt; geberOffen = false; offenZaehler = 0;
+    }
+    if (neuBerechnen) {
+      kombiSoll = festModus ? festOhm : interpol(geberOhm);
+      setzeAusgang(kombiSoll, festModus ? 0.0 : HYSTERESE);
+    }
   }
 }
