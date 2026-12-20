@@ -1,40 +1,62 @@
 BETTY-WANDLER v1 – Tankanzeige (T3-Geber → Audi-A6-C5-Kombi) + Öltemperatur/TOG + ABS-Leuchte (ArduinoTog)
-Stand 22.11.2026 – Entwurf, noch nicht gebaut/getestet.
+Stand 20.12.2026 – Entwurf (Review 20.12.2026 eingearbeitet), noch nicht gebaut/getestet.
 
 BESTELLEN BEI JLCPCB (fertig bestückt)
-1. jlcpcb.com → „Order now“ → hardware/pcb/fertigung/Gerber-JLCPCB.zip hochladen. 2 Lagen, Dicke 2,0 mm (statt 1,6 – steifer gegen Vibration), Kupfer 2 oz (optional), Maße ~76 × 92 mm, Menge 5.
+1. jlcpcb.com → „Order now“ → hardware/pcb/fertigung/Gerber-JLCPCB.zip hochladen. 2 Lagen, Dicke 1,6 mm (wie in der Platinendatei und im Gerber-Job; das Gehäuse ist darauf gerechnet – bei anderer Dicke pcb_t in gehaeuse.scad anpassen), Kupfer 1 oz reicht (2 oz optional), Maße ~76 × 92 mm, Menge 5.
 2. „PCB Assembly“ aktivieren, Seite „Top“, Menge 2 oder 5.
 3. BOM: hardware/pcb/fertigung/BOM-JLCPCB.csv, CPL: hardware/pcb/fertigung/CPL-JLCPCB.csv hochladen.
-   LCSC-Nummern sind NICHT eingetragen: JLC schlägt passende Teile vor – je Zeile prüfen, dass Wert und Bauform stimmen
-   (PhotoMOS: AQY212GS / AQY212EH / G3VM-61A1 o. ä., SOP-4, ≥ 60 V; Buchsenleisten 1×15 2,54 mm und Schraubklemmen
-   4-pol 5,08 mm als THT-Bestückung auswählen).
+   LCSC-Nummern sind NICHT eingetragen: JLC schlägt passende Teile vor – je Zeile prüfen, dass Wert UND Bauform stimmen:
+   - PhotoMOS K1–K8: nur Panasonic AQY212GS (SOP-4 „GU“, Anschlussraster 2,54 mm, 60 V, 1,0 A, Ron typ. 0,34 Ω).
+     Suchhilfe (nicht geprüft, Lagerbestand/Bestückbarkeit bei JLC vorher ansehen): LCSC C719745. Keine „ähnlichen“ Typen
+     nehmen: G3VM-61A1 und AQY212EH sind DIP-4 und passen nicht auf die Pads; G3VM-61G1 (SOP-4) ist abgekündigt.
+   - F1: 1812L050/30 (PTC 0,5 A hold, 30 V) – NICHT die 15-V-Variante 1812L050.
+   - D2 SMBJ18CA (bidirektional), D3/D4/DT1 SMAJ12A, DA1 SMAJ15A, Q1 AO3400A, R1 2010, R8 2512 (1 W).
+   - Buchsenleisten 1×15 2,54 mm und Schraubklemmen 4-pol 5,08 mm als THT-Bestückung auswählen.
 4. In der Bestückungsvorschau Lage/Drehung prüfen (Dioden-/Relais-Markierung, U1, Q1). Falsch gedrehte Teile dort drehen.
 
 AUFBAU
 - Nano mit BAUTEILEN NACH OBEN und USB NACH LINKS aufstecken (steht auch auf der Platine).
 - X1 (unten): ÖL · GEBER · GND · +12V (Zündungsplus Kl. 15).  X2 (oben): TANK-A · TANK-B · TOG · ABS → Kombi.
   Tank: Das eine Geberkabel auftrennen – Kombi-Seite an A, Geber-Seite an GEBER, B an Masse (Geber-Masse bleibt an der Karosserie).
-- D5/ABS: Der MOSFET zieht die ABS-Leitung nach Masse (Code setzt D5 HIGH) – gleiche Wirkung wie bisher D5 LOW.
-- TOG: D6 über 1 kΩ, sonst wie bisher.
+- D5/ABS: Der MOSFET (AO3400A, Gate über 100 Ω, 100 kΩ nach Masse, TVS SMAJ15A) zieht die ABS-Leitung nach Masse (Code setzt D5 HIGH) – gleiche Wirkung wie bisher D5 LOW.
+- TOG: D6 über 1 kΩ (+ TVS SMAJ12A), sonst wie bisher.
+- Versorgung: +12V → PTC 30 V → TVS SMBJ18CA (bidirektional, klemmt bei ≤ 29,2 V, Regler verträgt 35 V) → Verpoldiode SS34 → 22 Ω
+  → Regler L78M05. Der Regler verheizt damit nur noch ca. 0,65 W (gerechnet, nicht gemessen; vorher ~1 W). Nachteil des 22-Ω-Widerstands:
+  unter ca. 10 V Batteriespannung (Anlassen) bricht die 5-V-Versorgung ein, der Nano kann dabei zurücksetzen – er startet danach von selbst neu.
 
 EINMESSEN (USB, Serieller Monitor 115200, „Neue Zeile“)
 1. Kombi: „ohm 50“, „ohm 100“ … eingeben und notieren, welcher Wert leer/¼/½/¾/voll zeigt (Nadel ist träge, ~30 s warten).
-2. Tank: beim Tanken „status“ ablesen (Geber-Ohm) und mit „hier <i> <kombi-ohm>“ Punkte setzen (leer, ¼, ½, ¾, voll).
+2. Tank: „neu“ (leert die Tabelle), dann beim Tanken je Füllstand (leer, ¼, ½, ¾, voll) „hier <kombi-ohm>“ – der Punkt wird mit dem
+   gerade gemessenen Geber-Ω angehängt, Reihenfolge egal (wird sortiert, max. 8 Punkte). „status“ zeigt den Geber-Ω-Wert; „punkt <i> <geber> <kombi>“
+   überschreibt einen vorhandenen Punkt. Die Anzeige ist über ca. 10 s geglättet (gegen Schwappen), Änderungen brauchen also etwas Zeit.
 3. „tabelle“ prüfen, „speichern“, „auto“.
+   „status“ warnt bei Geber-Leitungsbruch (wird als leer angezeigt) oder Kurzschluss nach Masse (wird als voll angezeigt).
 Öltemperatur: Schwellen/Pulse unverändert aus ArduinoTog; „status“ zeigt Rohwert + Stufe.
 
 DATEIEN (Pfade im Repo)
-hardware/pcb/betty-wandler.kicad_pcb (KiCad 9) · hardware/pcb/platine.py (erzeugt die Platine) · hardware/pcb/vorschau-*.png
-hardware/enclosure/gehaeuse-unterteil.stl / gehaeuse-deckel.stl / gehaeuse.scad (Abstandshalter für M3-Blechschrauben, Lüftungsschlitze, USB- und Klemmenöffnungen)
-firmware/betty_wandler/betty_wandler.ino (kompiliert für Nano: 10 KB Flash, 595 B RAM)
+hardware/pcb/betty-wandler.kicad_pcb (KiCad 9) · hardware/pcb/platine.py + fuellen.py (erzeugen die Platine) · hardware/pcb/exportieren.py (Gerber/CPL, BOM-Abgleich) · hardware/pcb/vorschau-*.png
+hardware/enclosure/gehaeuse-unterteil.stl / gehaeuse-deckel.stl / gehaeuse.scad (6 Abstandshalter für M3-Blechschrauben, Lüftung, USB- und Klemmenöffnungen) · gehaeuse-vorschau*.png · gehaeuse-passung.png (Draufsicht Platine/Deckel)
+firmware/betty_wandler/betty_wandler.ino (kompiliert für Nano: 10,5 KB Flash von 30 KB, 600 B RAM von 2 KB)
 docs/schaltplan.png · docs/anschlussplan.pdf (Werkstatt-Anschlussplan)
 
 VIBRATION / ROBUSTHEIT (Fahrzeug)
-- Platine: 2,0 mm dick bestellen, an ALLEN 4 Abstandshaltern verschrauben (M3-Blechschraube oder Einschmelzmutter 4 mm).
+- Platine: an ALLEN 6 Abstandshaltern verschrauben (M3-Blechschraube oder Einschmelzmutter 4 mm) – zwei davon am linken Rand bei den
+  Klemmen/USB, damit Kabelzug und Steckerdruck nicht an den Lötstellen ziehen.
 - Schwerste Teile (Klemmen, Buchsenleisten, Spannungsregler) sind bestückt/gelötet, SMD-Teile sind leicht – unkritisch.
 - Schwachstelle ist der gesteckte Nano: Der Deckel hat zwei Niederhalter-Stege 2 mm über dem Nano → 2–3 mm
   Moosgummi/Schaumstoff-Streifen dazwischenlegen, dann kann er nicht aus dem Sockel wandern.
+  DECKEL UMDREHEN: Der Deckel wird mit der Außenseite nach unten gedruckt und dann um die LANGE Achse umgedreht aufgesetzt
+  (im Modell sind alle Merkmale dafür gespiegelt: Stege über dem Nano, Schraubzugänge über den Klemmen, Lüftung über dem Regler).
 - Kabel mit Aderendhülsen in die Schraubklemmen, Klemmschrauben nach ~100 km nachziehen; Kabel außen am Gehäuse
   bzw. an der Lasche mit Kabelbinder sichern (Zugentlastung).
 - Optional: Platine nach dem Test mit Schutzlack (Conformal Coating) einsprühen (Nano-Sockel abkleben).
 - Gehäuse: Befestigungslaschen links/rechts mit je 2 Langlöchern für M5. Klemmen außen beschriftet.
+
+KÜHLUNG / GEHÄUSE-DRUCK
+- Drucken in PETG (oder ASA), NICHT PLA: hinter dem Armaturenbrett wird es im Sommer über 60 °C, PLA wird dort weich.
+  Ohne Stützen druckbar: Unterteil Öffnung nach oben, Deckel mit der Außenseite aufs Druckbett.
+- Der Spannungsregler (Kühlfahne voll an die Massefläche, 11 Vias daneben) und der 22-Ω-Vorwiderstand sitzen rechts unten. Lüftung nach dem
+  Kamineffekt: Zuluft durch Bodenschlitze unter der Platine und Schlitze in der rechten Wand knapp über der Platine, Abluft durch die Deckelschlitze
+  direkt über Regler/Vorwiderstand (≥ 15 mm freie Luft über dem Regler). Gehäuse nicht in Schaumstoff/Kabelbündel einpacken, Schlitze frei lassen.
+- Die Erwärmung ist nur gerechnet (≈ 0,65 W im Regler), nicht gemessen: nach dem Aufbau im Stand bei Zündung an ~30 min Gehäuse/Regler befühlen
+  bzw. mit Thermometer messen.
