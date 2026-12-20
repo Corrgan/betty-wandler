@@ -1,4 +1,10 @@
-// Gehäuse Betty-Wandler v1 (Platine 76 × 92 mm) – Unterteil + Deckel mit Lüftungsschlitzen. 22.11.2026
+// Gehäuse Betty-Wandler v1 (Platine 76 × 92 mm × 1,6 mm) – Unterteil + Deckel, neu für bessere Kühlung (Review 20.12.2026).
+// DRUCK IN PETG (oder ASA), NICHT in PLA: hinter dem Armaturenbrett wird es im Sommer > 60 °C. Alles ohne Stützen druckbar:
+//   Unterteil Öffnung nach oben; Deckel mit der AUSSENSEITE auf dem Druckbett (Lippe zeigt nach oben).
+// Kühlung (Kamineffekt, unten rein – oben raus): Spannungsregler U1 + Vorwiderstand R8 sitzen rechts unten auf der Platine.
+//   Zuluft: Bodenschlitze unter der Platine (5 mm Luftraum) + Schlitze in der rechten Wand knapp über der Platine;
+//   Abluft: Schlitze im Deckel direkt über U1/R8 (Deckel-Innenseite dort frei, ≥ 15 mm Luft über U1).
+// DECKEL: wird nach dem Drucken UM DIE LANGE (Y-)ACHSE UMGEDREHT aufgesetzt → alle Merkmale sind im Modell in X gespiegelt.
 // teil = "unterteil" | "deckel" | "alles"
 teil = "alles";
 $fn = 40;
@@ -14,7 +20,10 @@ gesamt_h = boden + innen_hoehe;
 
 // Platinen-Koordinaten (KiCad: x 5..81, y 0..92, y nach unten) → Gehäuse
 function P(x, y) = [wand + spalt + (x - 5), wand + spalt + (pcb_h - y)];
-loecher = [[40, 71], [77.5, 88.5], [77.5, 3.5], [77, 50]];
+// 6 Befestigungspunkte (Platinen-Koordinaten, = HOLES in platine.py): 4 rechts/mittig + 2 am linken Rand (Review W4)
+loecher = [[40, 71], [77.5, 88.5], [77.5, 3.5], [77, 50], [8, 88.5], [8, 36]];
+x1_von = 14.5; x1_bis = 34.0;       // Klemme X1 (Platinen-x der Öffnung; X1 sitzt seit 20.12. 2,5 mm weiter rechts)
+x2_von = 8;    x2_bis = 27.5;       // Klemme X2
 
 module schlitze_x(x0, y0, z0, n, l, b, abst, tiefe) {   // Schlitze in einer Wand (senkrecht)
     for (i = [0:n-1]) translate([x0 + i*abst, y0, z0]) cube([b, tiefe, l]);
@@ -28,17 +37,22 @@ module unterteil() {
         usb = P(5, 49.6);
         translate([-1, usb[1] - 6.5, pcb_z + pcb_t + 8.5 - 1]) cube([wand + 2, 13, 9]);
         // Klemme X2 oben (Kombi), Drahteinführung zur oberen Wand (Platinen-y=0)
-        x2a = P(8, 0); x2b = P(27.5, 0);
+        x2a = P(x2_von, 0); x2b = P(x2_bis, 0);
         translate([x2a[0], aus_h - wand - 1, pcb_z + pcb_t + 0.5]) cube([x2b[0] - x2a[0], wand + 2, 9]);
         // Klemme X1 unten (Versorgung/Geber/Öl), Drahteinführung zur unteren Wand (Platinen-y=92)
-        x1a = P(12, 92); x1b = P(31.5, 92);
+        x1a = P(x1_von, 92); x1b = P(x1_bis, 92);
         translate([x1a[0], -1, pcb_z + pcb_t + 0.5]) cube([x1b[0] - x1a[0], wand + 2, 9]);
-        // Lüftungsschlitze rechte Wand (bei Spannungsregler) und linke Wand unten
-        for (j = [0:6]) translate([aus_w - wand - 1, 12 + j*8, pcb_z + 4]) cube([wand + 2, 3, 14]);
-        for (j = [0:3]) translate([-1, 6 + j*7, pcb_z + 4]) cube([wand + 2, 3, 12]);
+        // ZULUFT: (a) rechte Wand, Höhe knapp über der Platine, über der ganzen Regler-/Vorwiderstand-Zone (Platinen-y 60…86)
+        zu_y0 = P(0, 86)[1]; zu_y1 = P(0, 60)[1];
+        for (y = [zu_y0 : 5 : zu_y1 - 3]) translate([aus_w - wand - 1, y, pcb_z + pcb_t + 0.4]) cube([wand + 2, 3, 7]);
+        //        (b) Bodenschlitze unter U1/R8/C1 (Platinen-x 52…74, y 62…84), der Luftraum unter der Platine (5 mm) ist offen
+        bu0 = P(52, 0)[0]; bu1 = P(75, 0)[0];
+        for (x = [bu0 : 4.5 : bu1 - 3]) translate([x, P(0, 84)[1], -1]) cube([3, P(0, 62)[1] - P(0, 84)[1], boden + 2]);
+        // linke Wand: kleine Schlitze oben (zusätzliche Abluft, weit weg vom Regler)
+        for (j = [0:3]) translate([-1, 6 + j*7, pcb_z + 10]) cube([wand + 2, 3, 8]);
         // Beschriftung der Klemmen außen, senkrecht über jeder Klemme (1 mm tief graviert)
         for (i = [0:3]) {
-            p_ = P(10 + i*5.08, 0); p2 = P(14 + i*5.08, 92);
+            p_ = P(10 + i*5.08, 0); p2 = P(16.5 + i*5.08, 92);
             translate([p_[0], aus_h - 0.8, pcb_z + pcb_t + 10.0]) rotate([90, 0, 180]) rotate([0, 0, 90]) linear_extrude(1)
                 text(["A", "B", "TOG", "ABS"][i], size = 2.2, valign = "center", font = "DejaVu Sans:style=Bold");
             translate([p2[0], 0.8, pcb_z + pcb_t + 10.0]) rotate([90, 0, 0]) rotate([0, 0, 90]) linear_extrude(1)
@@ -81,24 +95,32 @@ module deckel() {
     lippe = 4; tol = 0.35;
     nano_a = P(9.44 - 3.8, 42 - 1.4); nano_b = P(45 + 3.8, 57.24 + 1.4);
     nano_oben = pcb_z + pcb_t + 8.5 + 1.6 + 2.5;      // Oberkante Nano-Bauteile (USB-Buchse ~2,5 mm)
+    x2a = P(x2_von, 0); x2b = P(x2_bis, 0); x1a = P(x1_von, 92); x1b = P(x1_bis, 92);
+    // Merkmale in GEHÄUSE-Koordinaten; beim Umdrehen um die Y-Achse wird x → aus_w − x, daher hier gespiegelt
+    module gespiegelt() { translate([aus_w, 0, 0]) mirror([1, 0, 0]) children(); }
     difference() {
         union() {
             cube([aus_w, aus_h, 2]);
             // Niederhalter: zwei Stege über den Nano-Längskanten, enden 2 mm über dem Nano → 2-3 mm Schaumstoff dazwischen
-            for (y = [nano_b[1] + 1.5, nano_a[1] - 4.5]) translate([nano_a[0] + 6, y, 2]) cube([nano_b[0] - nano_a[0] - 8, 3, gesamt_h - nano_oben - 2]);
+            gespiegelt() for (y = [nano_b[1] + 1.5, nano_a[1] - 4.5]) translate([nano_a[0] + 6, y, 2]) cube([nano_b[0] - nano_a[0] - 8, 3, gesamt_h - nano_oben - 2]);
             translate([wand + tol, wand + tol, 2]) difference() {
                 cube([in_w - 2*tol, in_h - 2*tol, lippe]);
                 translate([1.6, 1.6, -1]) cube([in_w - 2*tol - 3.2, in_h - 2*tol - 3.2, lippe + 2]);
             }
         }
-        // Lüftungsschlitze im Deckel (über Relais-Reihe und Spannungsregler)
-        for (i = [0:10]) translate([10 + i*6, aus_h - 38, -1]) cube([2.5, 22, 4]);
-        for (i = [0:4]) translate([aus_w - 32 + i*5.5, 16, -1]) cube([2.5, 22, 4]);
+        // ABLUFT: Lüftungsschlitze direkt über Regler U1, Vorwiderstand R8 und C1/C2 (Platinen-x 53…76, y 62…84), senkrecht durch die Platte
+        gespiegelt() {
+            lu0 = P(53, 0)[0]; lu1 = P(76, 0)[0];
+            for (x = [lu0 : 4 : lu1 - 2.5]) translate([x, P(0, 84)[1], -1]) cube([2.5, P(0, 62)[1] - P(0, 84)[1], 4]);
+            // Schlitze über der Relaisreihe (Platinen-y 14…30): Wärme der PhotoMOS-Relais/LED-Ströme
+            for (x = [P(14, 0)[0] : 6 : P(76, 0)[0] - 2.5]) translate([x, P(0, 30)[1], -1]) cube([2.5, P(0, 14)[1] - P(0, 30)[1], 4]);
+        }
         // Aussparung Schraubenzugang über den Klemmen
-        x2a = P(8, 0); x2b = P(27.5, 0); x1a = P(12, 92); x1b = P(31.5, 92);
-        translate([x2a[0], aus_h - wand - 9, -1]) cube([x2b[0] - x2a[0], 6, 4]);
-        translate([x1a[0], wand + 3, -1]) cube([x1b[0] - x1a[0], 6, 4]);
-        // Rastnuten passend zu den Nasen
+        gespiegelt() {
+            translate([x2a[0], aus_h - wand - 9, -1]) cube([x2b[0] - x2a[0], 6, 4]);
+            translate([x1a[0], wand + 3, -1]) cube([x1b[0] - x1a[0], 6, 4]);
+        }
+        // Rastnuten passend zu den Nasen (mittig → spiegelsymmetrisch)
         for (y = [wand + tol - 0.01, aus_h - wand - tol - 0.7]) translate([aus_w/2 - 8.5, y, 2 + lippe - 2.6]) cube([17, 0.71, 1.6]);
         // Beschriftung
         // Außenseite des Deckels ist z = 0 (Lippe zeigt nach innen) → dort 0,6 mm tief, gespiegelt, damit es von außen lesbar ist
