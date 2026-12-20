@@ -16,9 +16,12 @@
     status           Geber-Ω, Kombi-Ω, Öl-Rohwert/Stufe
     ohm <wert>       Kombi-Ausgang fest auf <wert> Ω (Kalibrieren: welcher Wert zeigt leer/¼/½/¾/voll?)
     auto             zurück in den Normalbetrieb (Tabelle)
-    punkt <i> <geber> <kombi>   Tabellenpunkt i (0–7) setzen: Geber-Ω → Kombi-Ω, aufsteigend nach Geber-Ω
+    neu              Tabelle leeren (vor dem Neu-Einmessen)
+    hier <kombi>     Punkt mit dem AKTUELL gemessenen Geber-Ω und <kombi> Ω anhängen (bequem beim Tanken; max. 8, Reihenfolge egal –
+                     die Tabelle wird nach Geber-Ω sortiert)
+    punkt <i> <geber> <kombi>   vorhandenen Punkt i überschreiben (i < Punktzahl) oder genau einen neuen anhängen (i = Punktzahl)
     tabelle          Tabelle anzeigen     speichern   Tabelle ins EEPROM
-    hier <i> <kombi> Tabellenpunkt i mit dem AKTUELL gemessenen Geber-Ω und <kombi> setzen (bequem beim Tanken)
+    Ohne „neu“ vorher gilt die Platzhalter-/gespeicherte Tabelle weiter: „hier“ hängt dann an die alten Punkte an.
 */
 #include <EEPROM.h>
 
@@ -27,7 +30,7 @@ const uint8_t PIN_TOG = 6, PIN_ABS = 5;
 const uint8_t PIN_OEL = A1, PIN_GEBER = A2;
 const uint8_t RELAIS[8] = {2, 3, 4, 7, 8, 9, 10, 11};                 // überbrücken RC8..RC1
 const float   R_KETTE[8] = {2.0, 3.9, 8.2, 16.0, 33.0, 62.0, 130.0, 270.0}; // Ω, zu RELAIS[i]
-const float   R_ON = 1.0;            // PhotoMOS-Durchlasswiderstand (Datenblatt typ. ~0,8–2 Ω)
+const float   R_ON = 0.35;           // PhotoMOS-Durchlasswiderstand AQY212GS (Datenblatt: typ. 0,34 Ω, max. 0,7 Ω; nach dem Aufbau ggf. nachmessen)
 const float   R_PULLUP_GEBER = 150.0;
 
 // ---------------- Öl / TOG (aus ArduinoTog, unverändert) ----------------
@@ -51,7 +54,7 @@ void tabelleStandard() {
 float geberOhm = 0, kombiSoll = 0, kombiIst = 0;
 int oelRoh = 0; uint8_t oelStufe = NUM_LEVELS - 1;
 bool festModus = false; float festOhm = 0;
-uint8_t aktiveMaske = 0xFF;
+uint8_t aktiveMaske = 0x00;          // nach setup() sind alle Relais offen
 
 // ---------------- Hilfen ----------------
 float leseGeberOhm() {
@@ -119,7 +122,7 @@ void leseOel() {
 // ---------------- Seriell ----------------
 char zeile[48]; uint8_t zl = 0;
 void hilfe() {
-  Serial.println(F("Befehle: status | ohm <w> | auto | punkt <i> <geber> <kombi> | hier <i> <kombi> | tabelle | speichern"));
+  Serial.println(F("Befehle: status | ohm <w> | auto | neu | hier <kombi> | punkt <i> <geber> <kombi> | tabelle | speichern"));
 }
 void zeigeTabelle() {
   Serial.print(F("Tabelle (")); Serial.print(tab.n); Serial.println(F(" Punkte): Geber-Ohm -> Kombi-Ohm"));
@@ -130,9 +133,10 @@ void sortiere() {
     if (tab.geber[b] < tab.geber[a]) { float t = tab.geber[a]; tab.geber[a] = tab.geber[b]; tab.geber[b] = t;
                                        t = tab.kombi[a]; tab.kombi[a] = tab.kombi[b]; tab.kombi[b] = t; }
 }
+// Keine Lücken: i muss ein vorhandener Punkt (überschreiben) oder genau tab.n (anhängen) sein. Index = Zeile VOR dem Sortieren.
 void setzePunkt(int i, float g, float k) {
-  if (i < 0 || i > 7) { Serial.println(F("i muss 0..7 sein")); return; }
-  tab.geber[i] = g; tab.kombi[i] = k; if (i >= tab.n) tab.n = i + 1;
+  if (i < 0 || i > tab.n || i > 7) { Serial.print(F("i muss 0..")); Serial.print(min((int)tab.n, 7)); Serial.println(F(" sein (keine Luecken)")); return; }
+  tab.geber[i] = g; tab.kombi[i] = k; if (i == tab.n) tab.n = i + 1;
   sortiere(); zeigeTabelle();
 }
 void befehl(char *c) {
@@ -143,6 +147,8 @@ void befehl(char *c) {
     Serial.print(F(" / ist ")); Serial.print(kombiIst); Serial.print(F(" Ohm (Maske 0x")); Serial.print(aktiveMaske, HEX);
     Serial.print(F(")  Oel roh ")); Serial.print(oelRoh); Serial.print(F(" Stufe ")); Serial.print(oelStufe);
     Serial.println(festModus ? F("  [FEST]") : F(""));
+    if (geberOhm >= 1000) Serial.println(F("!! Geber offen/Leitungsbruch (wird als leer angezeigt)"));
+    else if (geberOhm < 2) Serial.println(F("!! Geber-Kurzschluss nach Masse? (wird als voll angezeigt)"));
   } else if (!strcmp(cmd, "ohm")) {
     char *w = strtok(NULL, " "); if (w) { festOhm = atof(w); festModus = true; Serial.print(F("fest auf ")); Serial.println(festOhm); }
   } else if (!strcmp(cmd, "auto")) { festModus = false; Serial.println(F("Normalbetrieb"));
@@ -150,8 +156,11 @@ void befehl(char *c) {
     char *a = strtok(NULL, " "), *b = strtok(NULL, " "), *d = strtok(NULL, " ");
     if (a && b && d) setzePunkt(atoi(a), atof(b), atof(d));
   } else if (!strcmp(cmd, "hier")) {
-    char *a = strtok(NULL, " "), *d = strtok(NULL, " ");
-    if (a && d) setzePunkt(atoi(a), geberOhm, atof(d));
+    char *d = strtok(NULL, " ");
+    if (!d) hilfe();
+    else if (tab.n >= 8) Serial.println(F("Tabelle voll (8 Punkte) - erst \"neu\" oder \"punkt <i> ...\""));
+    else setzePunkt(tab.n, geberOhm, atof(d));
+  } else if (!strcmp(cmd, "neu")) { tab.n = 0; Serial.println(F("Tabelle leer - jetzt \"hier <kombi>\" je Fuellstand, dann \"speichern\" (ohne Punkte gilt 1:1)"));
   } else if (!strcmp(cmd, "tabelle")) { zeigeTabelle();
   } else if (!strcmp(cmd, "speichern")) { EEPROM.put(0, tab); Serial.println(F("gespeichert"));
   } else hilfe();
@@ -185,12 +194,12 @@ void loop() {
   togSchritt();
   if (!pauseFrei()) return;
   leseSeriell();
-  if (millis() - tLetzt >= 200) {           // 5× pro Sekunde messen
+  if (millis() - tLetzt >= 200) {           // frühestens alle 200 ms – da nur in der TOG-Pause gemessen wird, real ca. alle 330–360 ms (≈ 3 Messungen/s)
     tLetzt = millis();
     leseOel();
     float g = leseGeberOhm();
-    // Gleitender Mittelwert (~10 s) gegen Schwappen im Tank
-    geberGlatt = (geberGlatt < 0) ? g : geberGlatt + (g - geberGlatt) * 0.02;
+    // Gleitender Mittelwert gegen Schwappen im Tank: Faktor 0,035 bei ≈ 0,35 s Messabstand → Zeitkonstante ≈ 10 s
+    geberGlatt = (geberGlatt < 0) ? g : geberGlatt + (g - geberGlatt) * 0.035;
     geberOhm = geberGlatt;
     kombiSoll = festModus ? festOhm : interpol(geberOhm);
     setzeAusgang(kombiSoll);
