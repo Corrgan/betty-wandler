@@ -90,6 +90,7 @@
 <text x="60" y="1580" font-size="21" font-weight="400" fill="#1a1a19" text-anchor="start">1. Batterie abklemmen.</text>
 <text x="60" y="1612" font-size="21" font-weight="400" fill="#1a1a19" text-anchor="start">2. Das EINE Geberkabel auftrennen: Kombi-Seite → A, Geber-Seite → GEBER. B → Masse.</text>
 <text x="60" y="1644" font-size="21" font-weight="400" fill="#1a1a19" text-anchor="start">   Alten ArduinoTog-Nano ausbauen; seine Leitungen → ÖL, TOG, ABS.</text>
-<text x="60" y="1676" font-size="21" font-weight="400" fill="#1a1a19" text-anchor="start">3. +12 V (Zündungsplus, mit 1-A-Sicherung) und GND (Masse) anklemmen. Aderendhülsen verwenden!</text>
+<text x="60" y="1676" font-size="21" font-weight="400" fill="#1a1a19" text-anchor="start">3. +12 V (Zündungsplus Kl. 15, mit 1-A-Sicherung) und GND (Masse) anklemmen. Aderendhülsen verwenden!</text>
 <text x="60" y="1708" font-size="21" font-weight="400" fill="#1a1a19" text-anchor="start">4. Batterie dran, Zündung an. Per USB am Laptop einmessen (LIESMICH: ohm / neu / hier / speichern).</text>
-<text x="60" y="1740" font-size="21" font-weight="400" fill="#1a1a19" text-anchor="start">Geber-Masse bleibt wie sie ist an der Karosserie. B: an Masse (oder an einen Masse-Pin des Kombis).</text></svg>
+<text x="60" y="1740" font-size="21" font-weight="400" fill="#1a1a19" text-anchor="start">   Am Tisch nur USB ODER nur 12 V anschließen, nicht beides. TOG-Pegel am Kombi vorher messen (LIESMICH).</text>
+<text x="60" y="1772" font-size="21" font-weight="400" fill="#1a1a19" text-anchor="start">Geber-Masse bleibt wie sie ist an der Karosserie. B: an Masse (oder an einen Masse-Pin des Kombis).</text></svg>

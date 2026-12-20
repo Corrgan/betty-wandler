@@ -77,8 +77,9 @@ schritte = [
     "1. Batterie abklemmen.",
     "2. Das EINE Geberkabel auftrennen: Kombi-Seite → A, Geber-Seite → GEBER. B → Masse.",
     "   Alten ArduinoTog-Nano ausbauen; seine Leitungen → ÖL, TOG, ABS.",
-    "3. +12 V (Zündungsplus, mit 1-A-Sicherung) und GND (Masse) anklemmen. Aderendhülsen verwenden!",
+    "3. +12 V (Zündungsplus Kl. 15, mit 1-A-Sicherung) und GND (Masse) anklemmen. Aderendhülsen verwenden!",
     "4. Batterie dran, Zündung an. Per USB am Laptop einmessen (LIESMICH: ohm / neu / hier / speichern).",
+    "   Am Tisch nur USB ODER nur 12 V anschließen, nicht beides. TOG-Pegel am Kombi vorher messen (LIESMICH).",
     "Geber-Masse bleibt wie sie ist an der Karosserie. B: an Masse (oder an einen Masse-Pin des Kombis).",
 ]
 for s in schritte:

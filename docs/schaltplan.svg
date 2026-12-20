@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1060" font-family="DejaVu Sans, sans-serif"><rect width="1500" height="1060" fill="#fcfcfb"/>
 <text x="30" y="42" font-size="28" font-weight="700" fill="#1a1a19">Betty-Wandler – Schaltplan (Tankgeber + Öltemperatur/TOG + ABS)</text>
-<text x="30" y="70" font-size="16" fill="#6b6a64">Arduino Nano gesteckt · JLCPCB bestückt · Stand = Platine/Firmware 20.12.2026 (Review), Werte aus platine.py</text>
+<text x="30" y="70" font-size="16" fill="#6b6a64">Arduino Nano gesteckt · JLCPCB bestückt · Stand = Platine/Firmware 20.12.2026 (Swarm-Abnahme), Werte aus platine.py · D2…D11 = Arduino-Nano-Pins</text>
 <rect x="30" y="110" width="250" height="200" rx="8" fill="#ffffff" stroke="#1a1a19" stroke-width="2"/>
 <text x="42" y="136" font-size="18" font-weight="600" fill="#1a1a19">X1 Klemme Eingang</text>
 <text x="42" y="162" font-size="15" fill="#1a1a19">1  ÖL  (Öltemperatur-Fühler)</text>
@@ -17,12 +17,12 @@
 <text x="342" y="136" font-size="18" font-weight="600" fill="#1a1a19">Versorgung (von X1 aus)</text>
 <text x="342" y="162" font-size="15" fill="#1a1a19">F1  PTC 1812L050/30 (0,5 A, 30 V)</text>
 <text x="342" y="184" font-size="15" fill="#1a1a19">D2  SMBJ18CA TVS, bidirektional (vor D1)</text>
-<text x="342" y="206" font-size="15" fill="#1a1a19">D1  SS34 Verpolschutz</text>
-<text x="342" y="228" font-size="15" fill="#1a1a19">R8  22 Ω / 2512 (1 W) vor dem Regler</text>
-<text x="342" y="250" font-size="15" fill="#1a1a19">C1  10 µF/50 V (hinter R8)</text>
-<text x="342" y="272" font-size="15" fill="#1a1a19">U1  L78M05 (TO-252) → +5 V</text>
-<text x="342" y="294" font-size="15" fill="#1a1a19">     Kühlfahne voll an Masse, 11 Vias</text>
-<text x="342" y="316" font-size="15" fill="#1a1a19">C2/C3  10 µF + 100 nF</text>
+<text x="342" y="206" font-size="15" fill="#1a1a19">D1  SS34 Verpolschutz (SMA)</text>
+<text x="342" y="228" font-size="15" fill="#1a1a19">C1  10 µF/50 V am Moduleingang</text>
+<text x="342" y="250" font-size="15" fill="#1a1a19">U1  Schaltregler Traco TSR 1-2450 (SIP-3)</text>
+<text x="342" y="272" font-size="15" fill="#1a1a19">     Pin 1 +Vin · 2 GND · 3 +Vout</text>
+<text x="342" y="294" font-size="15" fill="#1a1a19">     6,5…36 V → 5 V / 1 A, ca. 90 %</text>
+<text x="342" y="316" font-size="15" fill="#1a1a19">C2/C3  10 µF + 100 nF am +5 V</text>
 <path d="M280,165 L330,165" fill="none" stroke="#1a1a19" stroke-width="2"/>
 <text x="309.0" y="159.0" font-size="14" fill="#6b6a64">+12V</text>
 <rect x="760" y="300" width="300" height="400" rx="8" fill="#ffffff" stroke="#2a78d6" stroke-width="2"/>
@@ -31,9 +31,9 @@
 <text x="772" y="374" font-size="15" fill="#1a1a19">GND  (Pin 4, 29)</text>
 <text x="772" y="396" font-size="15" fill="#1a1a19">A2   ← Tankgeber</text>
 <text x="772" y="418" font-size="15" fill="#1a1a19">A1   ← Öltemperatur</text>
-<text x="772" y="440" font-size="15" fill="#1a1a19">D2–D4, D7–D11 → 8 Relais (680 Ω)</text>
-<text x="772" y="462" font-size="15" fill="#1a1a19">D6   → TOG-Ausgang</text>
-<text x="772" y="484" font-size="15" fill="#1a1a19">D5   → ABS (HIGH = nach Masse)</text>
+<text x="772" y="440" font-size="15" fill="#1a1a19">Pin D2–D4, D7–D11 → 8 Relais (680 Ω)</text>
+<text x="772" y="462" font-size="15" fill="#1a1a19">Pin D6 → TOG-Ausgang</text>
+<text x="772" y="484" font-size="15" fill="#1a1a19">Pin D5 → ABS (HIGH = nach Masse)</text>
 <text x="772" y="506" font-size="15" fill="#1a1a19">VIN  frei</text>
 <text x="772" y="528" font-size="15" fill="#1a1a19">USB  zum Programmieren</text>
 <text x="772" y="550" font-size="15" fill="#1a1a19">      und Kalibrieren</text>
@@ -41,7 +41,7 @@
 <text x="804.0" y="209.0" font-size="14" fill="#6b6a64">+5V</text>
 <rect x="330" y="390" width="360" height="130" rx="8" fill="#ffffff" stroke="#1a1a19" stroke-width="2"/>
 <text x="342" y="416" font-size="18" font-weight="600" fill="#1a1a19">Eingang Tankgeber</text>
-<text x="342" y="442" font-size="15" fill="#1a1a19">R1 150 Ω/2010 nach +5 V (Geber an Masse)</text>
+<text x="342" y="442" font-size="15" fill="#1a1a19">R1 150 Ω/2010 (5 %) nach +5 V (Geber an Masse)</text>
 <text x="342" y="464" font-size="15" fill="#1a1a19">R2 10 kΩ + C4 100 nF → A2</text>
 <text x="342" y="486" font-size="15" fill="#1a1a19">D3 SMAJ12A (Schutz, Leckstrom µA)</text>
 <path d="M280,205 L305,205 L305,450 L330,450" fill="none" stroke="#1a1a19" stroke-width="2"/>
@@ -60,9 +60,9 @@
 <rect x="1130" y="110" width="340" height="560" rx="8" fill="#ffffff" stroke="#2a78d6" stroke-width="2"/>
 <text x="1142" y="136" font-size="18" font-weight="600" fill="#1a1a19">Widerstands-Kette Tank</text>
 <text x="1142" y="162" font-size="15" fill="#1a1a19">8 Widerstände in Reihe (RC1…RC8):</text>
-<text x="1142" y="184" font-size="15" fill="#1a1a19">270 · 130 · 62 · 33 Ω</text>
+<text x="1142" y="184" font-size="15" fill="#1a1a19">120 · 130 · 62 · 33 Ω</text>
 <text x="1142" y="206" font-size="15" fill="#1a1a19">16 · 8,2 · 3,9 · 2,0 Ω</text>
-<text x="1142" y="228" font-size="15" fill="#1a1a19">= 0 … ~525 Ω einstellbar</text>
+<text x="1142" y="228" font-size="15" fill="#1a1a19">= ≈ 2,8 … 375 Ω (Lücken ≤ 4 Ω)</text>
 <text x="1142" y="250" font-size="15" fill="#1a1a19"></text>
 <text x="1142" y="272" font-size="15" fill="#1a1a19">jeder überbrückt von einem</text>
 <text x="1142" y="294" font-size="15" fill="#1a1a19">PhotoMOS-Relais K1–K8</text>
@@ -81,15 +81,16 @@
 <text x="1304.0" y="671.5" font-size="14" fill="#6b6a64">Tank A/B</text>
 <rect x="330" y="700" width="360" height="110" rx="8" fill="#ffffff" stroke="#1a1a19" stroke-width="2"/>
 <text x="342" y="726" font-size="18" font-weight="600" fill="#1a1a19">TOG-Ausgang (ArduinoTog)</text>
-<text x="342" y="752" font-size="15" fill="#1a1a19">D6 → R5 1 kΩ → X2/3</text>
-<text x="342" y="774" font-size="15" fill="#1a1a19">DT1 SMAJ12A gegen Spitzen (TOG → Masse)</text>
+<text x="342" y="752" font-size="15" fill="#1a1a19">Nano-Pin D6 → R5 1 kΩ → X2/3</text>
+<text x="342" y="774" font-size="15" fill="#1a1a19">DD1 BAT54: D6-Knoten (hinter R5) → +5 V</text>
+<text x="342" y="796" font-size="15" fill="#1a1a19">DT1 SMAJ15A gegen Spitzen (TOG → Masse)</text>
 <path d="M760,650 L720,650 L720,740 L690,740" fill="none" stroke="#1a1a19" stroke-width="2"/>
 <text x="744.0" y="644.0" font-size="14" fill="#6b6a64">D6</text>
 <path d="M330,780 L280,780" fill="none" stroke="#1a1a19" stroke-width="2"/>
 <text x="309.0" y="774.0" font-size="14" fill="#6b6a64">TOG</text>
 <rect x="330" y="830" width="360" height="130" rx="8" fill="#ffffff" stroke="#1a1a19" stroke-width="2"/>
 <text x="342" y="856" font-size="18" font-weight="600" fill="#1a1a19">ABS-Ausgang</text>
-<text x="342" y="882" font-size="15" fill="#1a1a19">D5 → R6 100 Ω → Gate Q1 AO3400A</text>
+<text x="342" y="882" font-size="15" fill="#1a1a19">Nano-Pin D5 → R6 100 Ω → Gate Q1 AO3400A</text>
 <text x="342" y="904" font-size="15" fill="#1a1a19">R7 100 kΩ Gate → Masse (Pulldown)</text>
 <text x="342" y="926" font-size="15" fill="#1a1a19">Drain → X2/4 (zieht nach Masse)</text>
 <text x="342" y="948" font-size="15" fill="#1a1a19">DA1 SMAJ15A gegen Spitzen</text>
@@ -97,4 +98,4 @@
 <text x="749.0" y="674.0" font-size="14" fill="#6b6a64">D5</text>
 <path d="M330,880 L305,880 L305,860 L280,860" fill="none" stroke="#1a1a19" stroke-width="2"/>
 <text x="321.5" y="874.0" font-size="14" fill="#6b6a64">ABS</text>
-<text x="30" y="1035" font-size="15" fill="#6b6a64">Offen: Widerstandsbereiche Tankgeber/Kombi (per Kalibrier-Modus einmessbar), Typ/Widerstand Ölfühler, ABS-Leitung des Kombis (Strom, Pegel) vor Inbetriebnahme prüfen.</text></svg>
+<text x="30" y="1035" font-size="15" fill="#6b6a64">Offen: TOG-Leerlaufspannung am Kombi vor dem Anschluss messen; Tankgeber-/Kombi-Bereiche (Kalibrier-Modus), Ölfühler, ABS-Leitung prüfen.</text></svg>
