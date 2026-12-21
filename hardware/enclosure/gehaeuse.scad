@@ -22,9 +22,9 @@ innen_hoehe = 27;                 // Nano auf Sockel + Klemmen + Modul (Oberkant
 gesamt_h = boden + innen_hoehe;
 // Höhen (über Gehäuseboden z=0). Sockel 8,5 mm (LCSC C124408: Isolatorhöhe 8,5), Stiftleisten-Kunststoff 2,5 mm = Annahme (am Nano nachmessen),
 // Modul 10,1 mm (Traco-Datenblatt, Gesamthöhe inkl. 0,5 Abstand).
-// stift_h 2,5: Arduino-Maßzeichnung Nano (A000005-Datenblatt S. 11, Seitenansicht, Maß 2,5 = Kunststoff unter der Platine); beim AZ-Delivery-Klon nur am echten Teil prüfbar.
+// stift_h 2,4: am AZ-Delivery-Nano gemessen (User 21.12.2026: Plastik + Platine 4 mm − nano_t 1,6); Arduino-Zeichnung A000005 S. 11: 2,5.
 // usb_h 4,05 = Würth 651005136521 (Mini-B-Buchse, Zeichnung): Höhe 3,90 ±0,15 → ungünstigster Wert 4,05 (Arduino-Zeichnung gemessen ≈ 3,8).
-sockel_h = 8.5; stift_h = 2.5; nano_t = 1.6; usb_h = 4.05; modul_h = 10.1;
+sockel_h = 8.5; stift_h = 2.4; nano_t = 1.6; usb_h = 4.05; modul_h = 10.1;
 nano_unten = pcb_z + pcb_t + sockel_h + stift_h;   // 19,6
 nano_oben  = nano_unten + nano_t;                  // 21,2
 usb_oben   = nano_oben + usb_h;                    // 25,25
@@ -45,6 +45,7 @@ rast_z = gesamt_h - 2.6;            // Rastnase: z 26,4 … 27,4 (Nut im Deckel 
 // USB-Stecker-Hüllkörper (Mini-B, Kabel des Users), Belege: siehe PRUEFUNG-USB in der Doku/Commit-Nachricht
 st_ofb = 11.6;   // Overmold-Breite: USB-IF-Zeichnung Fig. 6-8 „11,0 MAX“; Foto-Messung 11,0 ±0,6 → größter belegter Wert 11,6
 st_ofh = 8.5;    // Overmold-Höhe: USB-IF Fig. 6-8 „8,5 MAX“ (aus der Draufsicht nicht messbar)
+// Gemessen am Kabel des Users (21.12.2026): 11 mm quer × 8 mm hoch – liegt innerhalb st_ofb/st_ofh; Prüfung mit 11×8 und 1 mm Luft: kollisionsfrei.
 st_ofl = 30.3;   // Overmold-Länge inkl. Knickschutz: Foto 29,4…30,3 (USB-IF „27,0 REF“)
 st_mb = 6.84; st_mh = 3.04; st_ml = 7.5;   // Metallteil: USB-IF Fig. 6-15 (6,8 +0,04 × 3,0 +0,04); Länge frei ≥ 6,8 MIN, Tensility 7 +0,5
 st_luft = 1.2;   // Abstand Overmold-Vorderkante – Buchsenvorderkante: USB-IF „1,2 MIN“ (Metall 6,8 MIN − Einstecktiefe 5,6)
