@@ -4,7 +4,7 @@
 // Wärme: Seit dem Schaltreglermodul (Traco TSR 1-2450, ~90 % Wirkungsgrad, Datenblatt: Volllast bis 60 °C ohne Kühlkörper) fällt kaum Wärme an
 //   → keine Boden-/Deckelschlitze mehr; nur 3 kleine, schräg nach unten laufende Schlitze in der rechten Wand neben dem Modul (tropf-/staubgeschützt).
 // DECKEL: wird nach dem Drucken UM DIE LANGE (Y-)ACHSE UMGEDREHT aufgesetzt → alle Merkmale sind im Modell in X gespiegelt.
-//   Deckel-Befestigung: 2 Schrauben (Ohren an der rechten Wand) + 2 Rastnasen vorn/hinten.
+//   Deckel-Befestigung: 4 Schrauben (je 2 Ohren an der rechten Wand und an der linken = USB-Seite, gleiche Bauart) + 2 Rastnasen vorn/hinten.
 // Beschriftung: je Öffnung EIN großer Buchstabe + Legende, alles in die Deckel-AUSSENSEITE vertieft (Bettseite beim Druck, 0,7 mm tief, Strich ≥ 1 mm, nur die Ö-Punkte 0,7 mm).
 // teil = "unterteil" | "deckel" | "alles"
 teil = "alles";
@@ -36,6 +36,7 @@ loecher = [[40, 71], [77.5, 88.5], [77.5, 3.5], [77, 50], [8, 88.5], [8, 36]];
 x1_von = 13.5; x1_bis = 35.0;       // Klemme X1 (Platinen-x der Öffnung, ±1 mm Rand um die Drahteinführungen; X1 sitzt 2,5 mm weiter rechts)
 x2_von = 7;    x2_bis = 28.5;       // Klemme X2
 trage_y = [32, 66];                 // Deckelschrauben: Ohren an der rechten Wand (Gehäuse-y)
+trage_y_usb = [30, 68];             // Deckelschrauben auf der USB-Seite (linke Wand); ≥ 7 mm Abstand zur Buchse (y 39,1…52,1 Öffnung), Lippen-Ausklinkung im Deckel y 38,1…53,1
 deckel_t = 2;                       // Deckelplatte; sitzt AUF der Wandoberkante (z = gesamt_h … gesamt_h + 2), Lippe taucht 4 mm in die Wände
 rast_z = gesamt_h - 2.6;            // Rastnase: z 26,4 … 27,4 (Nut im Deckel passt dazu)
 
@@ -95,14 +96,16 @@ module unterteil() {
             translate([0, 0, abst_h - 5.0]) cylinder(d = 2.6, h = 5.1);
         }
     }
-    // Schraubohren für den Deckel (rechte Wand, senkrechte Säule bis unter die Deckelplatte, Loch 8 mm tief für Blechschraube 2,9×9,5)
-    for (y = trage_y) difference() {
+    // Schraubohren für den Deckel (rechte Wand und – gespiegelt – linke USB-Seite; senkrechte Säule bis unter die Deckelplatte, Loch 8 mm tief für Blechschraube 2,9×9,5)
+    module saeule(y) difference() {
         hull() {
             translate([aus_w + 3.5, y, 3.9]) cylinder(d = 7, h = gesamt_h - 3.9);
             translate([aus_w - 0.5, y - 3.5, 3.9]) cube([1, 7, gesamt_h - 3.9]);
         }
         translate([aus_w + 3.5, y, gesamt_h - 8]) cylinder(d = 2.6, h = 9);
     }
+    for (y = trage_y) saeule(y);
+    translate([aus_w, 0, 0]) mirror([1, 0, 0]) for (y = trage_y_usb) saeule(y);
     // Rastnasen innen oben für den Deckel (vorn und hinten, mittig)
     nase_vorn(rast_z);
     translate([0, aus_h, 0]) mirror([0, 1, 0]) nase_vorn(rast_z);
@@ -119,16 +122,20 @@ module deckel() {
     usb = P(5, 49.6);
     steg_h = gesamt_h - (nano_oben + steg_spalt);   // Stege enden steg_spalt über der Nano-Platine
     // Merkmale in GEHÄUSE-Koordinaten; beim Umdrehen um die Y-Achse wird x → aus_w − x, daher hier gespiegelt
+    module ohr(y) hull() {
+        translate([aus_w + 3.5, y, 0]) cylinder(d = 8, h = 2);
+        translate([aus_w - 1, y - 3.5, 0]) cube([1, 7, 2]);
+    }
     module gespiegelt() { translate([aus_w, 0, 0]) mirror([1, 0, 0]) children(); }
     difference() {
         union() {
             cube([aus_w, aus_h, 2]);
             // Niederhalter: zwei Stege über den Nano-Längskanten, enden steg_spalt über der Nano-Platine → 2-3 mm Schaumstoff dazwischen
             gespiegelt() for (y = [nano_b[1] + 1.5, nano_a[1] - 4.5]) translate([nano_a[0] + 6, y, 2]) cube([nano_b[0] - nano_a[0] - 8, 3, steg_h]);
-            // Schraubohren (Platte), passend zu den Säulen am Unterteil
-            gespiegelt() for (y = trage_y) hull() {
-                translate([aus_w + 3.5, y, 0]) cylinder(d = 8, h = 2);
-                translate([aus_w - 1, y - 3.5, 0]) cube([1, 7, 2]);
+            // Schraubohren (Platte), passend zu den Säulen am Unterteil (rechts und USB-Seite links)
+            gespiegelt() {
+                for (y = trage_y) ohr(y);
+                translate([aus_w, 0, 0]) mirror([1, 0, 0]) for (y = trage_y_usb) ohr(y);
             }
             translate([wand + tol, wand + tol, 2]) difference() {
                 cube([in_w - 2*tol, in_h - 2*tol, lippe]);
@@ -142,7 +149,7 @@ module deckel() {
             translate([x2a[0], P(0, 6.5)[1] - 3.5, -1]) cube([x2b[0] - x2a[0], 7, 4]);
             translate([x1a[0], P(0, 85.5)[1] - 3.5, -1]) cube([x1b[0] - x1a[0], 7, 4]);
             // Schraubenlöcher Ø 3,4 in den Ohren
-            for (y = trage_y) translate([aus_w + 3.5, y, -1]) cylinder(d = 3.4, h = 4);
+            for (p = [for (y = trage_y) [aus_w + 3.5, y], for (y = trage_y_usb) [-3.5, y]]) translate([p[0], p[1], -1]) cylinder(d = 3.4, h = 4);
             // Buchstaben an den Öffnungen: je Klemme eine gerade Reihe auf gleicher Grundlinie, jeder Buchstabe mittig auf seinem Klemmenpin
             // (Raster 5,08 mm), 2 mm Abstand zur Schraubzugangs-Öffnung. Großbuchstabe = 1,012 × size hoch (gemessen, DejaVu Sans Bold).
             // size 6 → 6,07 mm hoch; in x auf 68 % gestaucht → breitestes Paar A|B 3,9 mm, Lücke ≥ 1,2 mm, senkrechter Strich ≈ 1,05 mm.
