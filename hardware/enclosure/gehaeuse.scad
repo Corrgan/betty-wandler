@@ -4,7 +4,7 @@
 // Wärme: Seit dem Schaltreglermodul (Traco TSR 1-2450, ~90 % Wirkungsgrad, Datenblatt: Volllast bis 60 °C ohne Kühlkörper) fällt kaum Wärme an
 //   → keine Boden-/Deckelschlitze mehr; nur 3 kleine, schräg nach unten laufende Schlitze in der rechten Wand neben dem Modul (tropf-/staubgeschützt).
 // DECKEL: wird nach dem Drucken UM DIE LANGE (Y-)ACHSE UMGEDREHT aufgesetzt → alle Merkmale sind im Modell in X gespiegelt.
-//   Deckel-Befestigung: 2 Schrauben (Ohren an der rechten Wand) + 2 Rastnasen vorn/hinten.
+//   Deckel-Befestigung: 4 Schrauben (je 2 Ohren an der rechten Wand und an der linken = USB-Seite, gleiche Bauart) + 2 Rastnasen vorn/hinten.
 // Beschriftung: je Öffnung EIN großer Buchstabe + Legende, alles in die Deckel-AUSSENSEITE vertieft (Bettseite beim Druck, 0,7 mm tief, Strich ≥ 1 mm, nur die Ö-Punkte 0,7 mm).
 // teil = "unterteil" | "deckel" | "alles"
 teil = "alles";
@@ -21,11 +21,13 @@ pcb_z = boden + abst_h;           // Unterkante Platine
 innen_hoehe = 27;                 // Nano auf Sockel + Klemmen + Modul (Oberkante 10,1 mm über Platine = 18,7 mm) + Luft; Deckelplatte kommt oben drauf (+2)
 gesamt_h = boden + innen_hoehe;
 // Höhen (über Gehäuseboden z=0). Sockel 8,5 mm (LCSC C124408: Isolatorhöhe 8,5), Stiftleisten-Kunststoff 2,5 mm = Annahme (am Nano nachmessen),
-// USB-Mini-B 3,9 mm über der Nano-Platine = Annahme, Modul 10,1 mm (Traco-Datenblatt, Gesamthöhe inkl. 0,5 Abstand)
-sockel_h = 8.5; stift_h = 2.5; nano_t = 1.6; usb_h = 3.9; modul_h = 10.1;
+// Modul 10,1 mm (Traco-Datenblatt, Gesamthöhe inkl. 0,5 Abstand).
+// stift_h 2,4: am AZ-Delivery-Nano gemessen (User 21.12.2026: Plastik + Platine 4 mm − nano_t 1,6); Arduino-Zeichnung A000005 S. 11: 2,5.
+// usb_h 4,05 = Würth 651005136521 (Mini-B-Buchse, Zeichnung): Höhe 3,90 ±0,15 → ungünstigster Wert 4,05 (Arduino-Zeichnung gemessen ≈ 3,8).
+sockel_h = 8.5; stift_h = 2.4; nano_t = 1.6; usb_h = 4.05; modul_h = 10.1;
 nano_unten = pcb_z + pcb_t + sockel_h + stift_h;   // 19,6
 nano_oben  = nano_unten + nano_t;                  // 21,2
-usb_oben   = nano_oben + usb_h;                    // 25,1
+usb_oben   = nano_oben + usb_h;                    // 25,25
 modul_oben = pcb_z + pcb_t + modul_h;              // 18,7
 steg_spalt = 2.0;                                  // Niederhalter-Stege enden so hoch über der Nano-Platine (2–3 mm Schaumstoff)
 
@@ -36,9 +38,19 @@ loecher = [[40, 71], [77.5, 88.5], [77.5, 3.5], [77, 50], [8, 88.5], [8, 36]];
 x1_von = 13.5; x1_bis = 35.0;       // Klemme X1 (Platinen-x der Öffnung, ±1 mm Rand um die Drahteinführungen; X1 sitzt 2,5 mm weiter rechts)
 x2_von = 7;    x2_bis = 28.5;       // Klemme X2
 trage_y = [32, 66];                 // Deckelschrauben: Ohren an der rechten Wand (Gehäuse-y)
+trage_y_usb = [30, 68];             // Deckelschrauben auf der USB-Seite (linke Wand); Säulenkanten y 33,5 / 64,5, Wandöffnung y 38,8…52,4 (≥ 5 mm Steg), Lippen-Ausklinkung im Deckel y 38,1…53,1
 deckel_t = 2;                       // Deckelplatte; sitzt AUF der Wandoberkante (z = gesamt_h … gesamt_h + 2), Lippe taucht 4 mm in die Wände
 rast_z = gesamt_h - 2.6;            // Rastnase: z 26,4 … 27,4 (Nut im Deckel passt dazu)
 
+// USB-Stecker-Hüllkörper (Mini-B, Kabel des Users), Belege: siehe PRUEFUNG-USB in der Doku/Commit-Nachricht
+st_ofb = 11.6;   // Overmold-Breite: USB-IF-Zeichnung Fig. 6-8 „11,0 MAX“; Foto-Messung 11,0 ±0,6 → größter belegter Wert 11,6
+st_ofh = 8.5;    // Overmold-Höhe: USB-IF Fig. 6-8 „8,5 MAX“ (aus der Draufsicht nicht messbar)
+// Gemessen am Kabel des Users (21.12.2026): 11 mm quer × 8 mm hoch – liegt innerhalb st_ofb/st_ofh; Prüfung mit 11×8 und 1 mm Luft: kollisionsfrei.
+st_ofl = 30.3;   // Overmold-Länge inkl. Knickschutz: Foto 29,4…30,3 (USB-IF „27,0 REF“)
+st_mb = 6.84; st_mh = 3.04; st_ml = 7.5;   // Metallteil: USB-IF Fig. 6-15 (6,8 +0,04 × 3,0 +0,04); Länge frei ≥ 6,8 MIN, Tensility 7 +0,5
+st_luft = 1.2;   // Abstand Overmold-Vorderkante – Buchsenvorderkante: USB-IF „1,2 MIN“ (Metall 6,8 MIN − Einstecktiefe 5,6)
+usb_vor = 2.1;   // Buchse ragt über die Platinenkante: Arduino-Zeichnung ≈ 1,8; Foto ≈ 2,1 → ungünstigster Wert (Stecker sitzt am tiefsten in der Wand)
+usb_z0 = 16.5;   // Unterkante der USB-Wandöffnung
 // Öffnung mit 45°-Fasen an den oberen Ecken (keine freie Brücke > Dachbreite, ohne Stütze druckbar); steg = mittlerer Steg (0 = keiner)
 module profil(w, h, ch, steg = 0) {
     difference() {
@@ -58,9 +70,10 @@ module unterteil() {
     difference() {
         cube([aus_w, aus_h, gesamt_h]);
         translate([wand, wand, boden]) cube([in_w, in_h, gesamt_h]);
-        // USB (linke Wand), Nano-Mitte y=49.6: 13 × 11 mm, Oberkante = USB-Oberkante + 1 mm Reserve
+        // USB (linke Wand), Nano-Mitte y=49.6: Schlitz 13,6 mm breit (Stecker-Hülle 11,6 + 1 mm Spiel je Seite), nach oben offen bis zur Wandoberkante
+        // (Stecker-Oberkante z 27,5 + 1 mm Spiel läge über einer geschlossenen Brücke; der Deckel schließt den Schlitz von oben), Unterkante z 16,5
         usb = P(5, 49.6);
-        loch_x(usb[1] - 6.5, 13, usb_oben + 1.0 - 11, 11, 2.5, -1, wand + 2);
+        translate([-1, usb[1] - st_ofb/2 - 1, usb_z0]) cube([wand + 2, st_ofb + 2, gesamt_h - usb_z0 + 1]);
         // Klemme X2 oben (Kombi), Drahteinführung zur oberen Wand (Platinen-y=0), mittlerer Steg 1,2 mm zwischen Klemme 2 und 3
         x2a = P(x2_von, 0); x2b = P(x2_bis, 0);
         loch_y(x2a[0], x2b[0] - x2a[0], pcb_z + pcb_t + 0.5, 9, 4, 1.2, aus_h - wand - 1, wand + 2);
@@ -95,14 +108,16 @@ module unterteil() {
             translate([0, 0, abst_h - 5.0]) cylinder(d = 2.6, h = 5.1);
         }
     }
-    // Schraubohren für den Deckel (rechte Wand, senkrechte Säule bis unter die Deckelplatte, Loch 8 mm tief für Blechschraube 2,9×9,5)
-    for (y = trage_y) difference() {
+    // Schraubohren für den Deckel (rechte Wand und – gespiegelt – linke USB-Seite; senkrechte Säule bis unter die Deckelplatte, Loch 8 mm tief für Blechschraube 2,9×9,5)
+    module saeule(y) difference() {
         hull() {
             translate([aus_w + 3.5, y, 3.9]) cylinder(d = 7, h = gesamt_h - 3.9);
             translate([aus_w - 0.5, y - 3.5, 3.9]) cube([1, 7, gesamt_h - 3.9]);
         }
         translate([aus_w + 3.5, y, gesamt_h - 8]) cylinder(d = 2.6, h = 9);
     }
+    for (y = trage_y) saeule(y);
+    translate([aus_w, 0, 0]) mirror([1, 0, 0]) for (y = trage_y_usb) saeule(y);
     // Rastnasen innen oben für den Deckel (vorn und hinten, mittig)
     nase_vorn(rast_z);
     translate([0, aus_h, 0]) mirror([0, 1, 0]) nase_vorn(rast_z);
@@ -119,16 +134,20 @@ module deckel() {
     usb = P(5, 49.6);
     steg_h = gesamt_h - (nano_oben + steg_spalt);   // Stege enden steg_spalt über der Nano-Platine
     // Merkmale in GEHÄUSE-Koordinaten; beim Umdrehen um die Y-Achse wird x → aus_w − x, daher hier gespiegelt
+    module ohr(y) hull() {
+        translate([aus_w + 3.5, y, 0]) cylinder(d = 8, h = 2);
+        translate([aus_w - 1, y - 3.5, 0]) cube([1, 7, 2]);
+    }
     module gespiegelt() { translate([aus_w, 0, 0]) mirror([1, 0, 0]) children(); }
     difference() {
         union() {
             cube([aus_w, aus_h, 2]);
             // Niederhalter: zwei Stege über den Nano-Längskanten, enden steg_spalt über der Nano-Platine → 2-3 mm Schaumstoff dazwischen
             gespiegelt() for (y = [nano_b[1] + 1.5, nano_a[1] - 4.5]) translate([nano_a[0] + 6, y, 2]) cube([nano_b[0] - nano_a[0] - 8, 3, steg_h]);
-            // Schraubohren (Platte), passend zu den Säulen am Unterteil
-            gespiegelt() for (y = trage_y) hull() {
-                translate([aus_w + 3.5, y, 0]) cylinder(d = 8, h = 2);
-                translate([aus_w - 1, y - 3.5, 0]) cube([1, 7, 2]);
+            // Schraubohren (Platte), passend zu den Säulen am Unterteil (rechts und USB-Seite links)
+            gespiegelt() {
+                for (y = trage_y) ohr(y);
+                translate([aus_w, 0, 0]) mirror([1, 0, 0]) for (y = trage_y_usb) ohr(y);
             }
             translate([wand + tol, wand + tol, 2]) difference() {
                 cube([in_w - 2*tol, in_h - 2*tol, lippe]);
@@ -142,7 +161,7 @@ module deckel() {
             translate([x2a[0], P(0, 6.5)[1] - 3.5, -1]) cube([x2b[0] - x2a[0], 7, 4]);
             translate([x1a[0], P(0, 85.5)[1] - 3.5, -1]) cube([x1b[0] - x1a[0], 7, 4]);
             // Schraubenlöcher Ø 3,4 in den Ohren
-            for (y = trage_y) translate([aus_w + 3.5, y, -1]) cylinder(d = 3.4, h = 4);
+            for (p = [for (y = trage_y) [aus_w + 3.5, y], for (y = trage_y_usb) [-3.5, y]]) translate([p[0], p[1], -1]) cylinder(d = 3.4, h = 4);
             // Buchstaben an den Öffnungen: je Klemme eine gerade Reihe auf gleicher Grundlinie, jeder Buchstabe mittig auf seinem Klemmenpin
             // (Raster 5,08 mm), 2 mm Abstand zur Schraubzugangs-Öffnung. Großbuchstabe = 1,012 × size hoch (gemessen, DejaVu Sans Bold).
             // size 6 → 6,07 mm hoch; in x auf 68 % gestaucht → breitestes Paar A|B 3,9 mm, Lücke ≥ 1,2 mm, senkrechter Strich ≈ 1,05 mm.
@@ -170,6 +189,9 @@ module deckel() {
     }
 }
 
+module buchse() {   // USB-Buchse am linken Ende (Arduino-Zeichnung: 9,5 lang, Überstand usb_vor; Breite Würth 8,0 ±0,25 → 8,5)
+    a = P(5.64 - usb_vor, 53.87); translate([a[0], a[1], nano_oben]) cube([9.5, 8.5, usb_h]);
+}
 module attrappe_pcb() {   // nur zur Prüfung/Vorschau: Platine + Bauteile (Höhen: Datenblatt bzw. Annahme, s. o.)
     z0 = pcb_z;
     color("darkgreen") translate([P(5, 92)[0], P(5, 92)[1], z0]) cube([76, 92, pcb_t]);
@@ -180,11 +202,29 @@ module attrappe_pcb() {   // nur zur Prüfung/Vorschau: Platine + Bauteile (Höh
     color("black") box(7.6, 55.5, 46.8, 59.1, sockel_h);        // J4
     color("black") box(7.6, 40.3, 46.8, 43.9, sockel_h);        // J3
     color("royalblue") box(5.64, 40.6, 48.8, 58.64, nano_t, nano_unten);   // Nano (Fall B: Stiftleistenkunststoff stift_h unter der Nano-Platine)
-    color("silver") box(4.6, 45.75, 10.5, 53.45, usb_h, nano_oben);        // USB-Buchse am linken Ende
+    color("silver") buchse();
     color("gray") for (l = loecher) { p = P(l[0], l[1]); translate([p[0], p[1], z0 + pcb_t]) cylinder(d = 5.8, h = 2); }   // Schraubenköpfe
 }
 
-if (teil == "unterteil") unterteil();
+// Stecker-Hüllkörper in Gehäusekoordinaten; sp = Aufmaß (mm) rundum für Abstandsprüfung, dx/dz = Verschiebung (Positivkontrolle)
+module stecker(sp = 0, dx = 0, dz = 0) {
+    ub = P(5, 49.6); xv = P(5.64 - usb_vor, 0)[0] - st_luft + dx; zc = nano_oben + usb_h/2 + dz;
+    translate([xv - st_ofl - sp, ub[1] - st_ofb/2 - sp, zc - st_ofh/2 - sp]) cube([st_ofl + 2*sp, st_ofb + 2*sp, st_ofh + 2*sp]);   // Overmold nach außen (−x)
+    translate([xv - sp, ub[1] - st_mb/2 - sp, zc - st_mh/2 - sp]) cube([st_ml + 2*sp, st_mb + 2*sp, st_mh + 2*sp]);                  // Metallteil nach innen
+}
+module deckel_ein() translate([aus_w, 0, gesamt_h + deckel_t]) rotate([0, 180, 0]) deckel();
+// Prüfmodus: pr_teil = Hindernis, pr_sp = Aufmaß, pr_dx = Verschiebung (nur Prüfung)
+pr_teil = "wand"; pr_sp = 0; pr_dx = 0; pr_dz = 0;
+module pruef_region() {
+    if (pr_teil == "wand")   translate([-0.5, -5, 0]) cube([wand + 40, aus_h + 10, gesamt_h + 5]);               // Wand + alles Innere (Unterteil)
+    if (pr_teil == "saeule") for (y = trage_y_usb) translate([-9, y - 5, 3]) cube([8.99, 10, 40]);                // Säulen außerhalb der Wand
+    if (pr_teil == "lasche") translate([-16, -5, -1]) cube([15.99, aus_h + 10, 20]);                              // Lasche + Rippe außerhalb der Wand
+}
+if (teil == "pruefung") intersection() { stecker(pr_sp, pr_dx, pr_dz); intersection() { unterteil(); pruef_region(); } }
+else if (teil == "pruefung_buchse") intersection() { buchse(); union() { unterteil(); deckel_ein(); } }
+else if (teil == "pruefung_deckel") intersection() { stecker(pr_sp, pr_dx, pr_dz); deckel_ein(); }
+else if (teil == "passung_usb") { unterteil(); attrappe_pcb(); color("orange") stecker(); }
+else if (teil == "unterteil") unterteil();
 else if (teil == "deckel") deckel();
 else if (teil == "attrappe") attrappe_pcb();
 else if (teil == "deckel_montiert") translate([aus_w, 0, gesamt_h + deckel_t]) rotate([0, 180, 0]) deckel();   // Deckel in Einbaulage (von oben lesbar)
