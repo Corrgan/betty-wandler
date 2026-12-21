@@ -51,11 +51,13 @@ struct Tabelle { uint16_t magic; uint8_t n; float geber[8]; float kombi[8]; uint
 const uint16_t MAGIC = 0xB378;       // 0xB377 = alte Tabelle ohne Prüfsumme (wird verworfen)
 const uint16_t MAGIC_ALT = 0xB377;
 Tabelle tab;
-// Platzhalter bis zum Einmessen: T2-Richtwert (10 Ω voll … 73 Ω leer) → A5-Richtwert (65 Ω voll … 280 Ω leer)
+// Startwert bis zum Einmessen (Forenwerte, vom Halter bestätigt 21.12.2026):
+// T3-Geber 36 Ω voll / 65 Ω halb / 170 Ω leer → A6-C5-Kombi 280 Ω voll / 160 Ω halb / 65 Ω leer (Richtung umgekehrt)
 void tabelleStandard() {
-  tab.magic = MAGIC; tab.n = 2;
-  tab.geber[0] = 10;  tab.kombi[0] = 65;
-  tab.geber[1] = 73;  tab.kombi[1] = 280;
+  tab.magic = MAGIC; tab.n = 3;
+  tab.geber[0] = 36;  tab.kombi[0] = 280;
+  tab.geber[1] = 65;  tab.kombi[1] = 160;
+  tab.geber[2] = 170; tab.kombi[2] = 65;
 }
 uint16_t crcTabelle() {                 // CRC-16/CCITT über alles vor dem crc-Feld
   uint16_t c = 0xFFFF; const uint8_t *p = (const uint8_t *)&tab;
