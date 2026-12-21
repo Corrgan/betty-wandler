@@ -70,8 +70,9 @@ GEHÄUSE: BESCHRIFTUNG (Deckel-Außenseite, vertieft; ein Buchstabe an jeder Öf
   G         | TOG (→ Kombi)              | X2, 3. Klemme
   H         | ABS (→ Kombi)              | X2, 4. Klemme
   U         | USB (Einmessen)            | linke Wand
-  Die Buchstaben (Höhe ≈ 6,6 mm) stehen auf dem Deckel über den Klemmen (Raster 5,08 mm → versetzt auf zwei Reihen, gleiche x-Lage wie die Klemme), die Legende (Höhe ≈ 5 mm) in der Mitte. Der Deckel liegt mit der Außenseite auf dem Druckbett:
-  Schrift 0,7 mm tief in der Bettseite, Strich ≥ 0,9 mm. Gewählt statt Schrift an den Wänden: flach auf dem Druckbett sauber, keine Überhänge; die alte feine Wandschrift war beim Probedruck nicht lesbar.
+  Die Buchstaben (Höhe ≈ 6,1 mm) stehen je Klemme in einer geraden Reihe neben der Schraubzugangs-Öffnung, jeder mittig auf seinem Klemmenpin (Raster 5,08 mm). Die Legende (Höhe ≈ 5 mm) steht als eine Spalte rechts neben
+  den Öffnungen in Lage-Reihenfolge (oben E–H, Mitte U, unten A–D); auf dem Deckel steht für D „12V KL15“ (ohne „+“, dessen Strich wäre zu dünn). Der Deckel liegt mit der Außenseite auf dem Druckbett:
+  Schrift 0,7 mm tief in der Bettseite, Strich ≥ 1 mm (nur die Ö-Punkte 0,7 mm). Gewählt statt Schrift an den Wänden: flach auf dem Druckbett sauber, keine Überhänge; die alte feine Wandschrift war beim Probedruck nicht lesbar.
 
 VIBRATION / ROBUSTHEIT / MONTAGE (Fahrzeug)
 - Platine: an ALLEN 6 Abstandshaltern verschrauben (Blechschraube 2,9 × 6,5 oder M3 × 6, Linsen-/Zylinderkopf ≤ 5,8 mm, ggf. mit Unterlegscheibe; Sackloch 2,6 mm, 5,0 mm tief; keine Einschmelzmuttern) – zwei davon am linken Rand bei den

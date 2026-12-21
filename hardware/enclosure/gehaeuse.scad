@@ -5,7 +5,7 @@
 //   → keine Boden-/Deckelschlitze mehr; nur 3 kleine, schräg nach unten laufende Schlitze in der rechten Wand neben dem Modul (tropf-/staubgeschützt).
 // DECKEL: wird nach dem Drucken UM DIE LANGE (Y-)ACHSE UMGEDREHT aufgesetzt → alle Merkmale sind im Modell in X gespiegelt.
 //   Deckel-Befestigung: 2 Schrauben (Ohren an der rechten Wand) + 2 Rastnasen vorn/hinten.
-// Beschriftung: je Öffnung EIN großer Buchstabe + Legende, alles in die Deckel-AUSSENSEITE vertieft (Bettseite beim Druck, 0,7 mm tief, Strich ≥ 0,9 mm).
+// Beschriftung: je Öffnung EIN großer Buchstabe + Legende, alles in die Deckel-AUSSENSEITE vertieft (Bettseite beim Druck, 0,7 mm tief, Strich ≥ 1 mm, nur die Ö-Punkte 0,7 mm).
 // teil = "unterteil" | "deckel" | "alles"
 teil = "alles";
 attrappe = false;                  // true: zusätzlich Platinen-Attrappe (nur für Prüfungen)
@@ -110,7 +110,7 @@ module unterteil() {
 
 // Buchstabe/Text in Deckel-Außenseite vertieft (Koordinaten wie im Gehäuse von oben gesehen; wird in gespiegelt() umgedreht)
 tiefe = 0.7;
-module gravur(s, x, y, size, ha = "center", xs = 1) translate([x, y, -1]) linear_extrude(1 + tiefe) scale([xs, 1]) text(s, size = size, halign = ha, valign = "center", font = font);
+module gravur(s, x, y, size, ha = "center", xs = 1, va = "center") translate([x, y, -1]) linear_extrude(1 + tiefe) scale([xs, 1]) text(s, size = size, halign = ha, valign = va, font = font);
 
 module deckel() {
     lippe = 4; tol = 0.35;
@@ -143,22 +143,27 @@ module deckel() {
             translate([x1a[0], P(0, 85.5)[1] - 3.5, -1]) cube([x1b[0] - x1a[0], 7, 4]);
             // Schraubenlöcher Ø 3,4 in den Ohren
             for (y = trage_y) translate([aus_w + 3.5, y, -1]) cylinder(d = 3.4, h = 4);
-            // Buchstaben an den Öffnungen (Höhe ≈ 6,6 mm): X1 (vorn, A–D) über den Klemmen, X2 (hinten, E–H), U für USB.
-            // Das Klemmenraster (5,08 mm) ist schmaler als ein 6,6 mm hoher Buchstabe → versetzt auf zwei Reihen (x wie die Klemme),
-            // in x auf 85 % gestaucht (Strich ≈ 1 mm).
+            // Buchstaben an den Öffnungen: je Klemme eine gerade Reihe auf gleicher Grundlinie, jeder Buchstabe mittig auf seinem Klemmenpin
+            // (Raster 5,08 mm), 2 mm Abstand zur Schraubzugangs-Öffnung. Großbuchstabe = 1,012 × size hoch (gemessen, DejaVu Sans Bold).
+            // size 6 → 6,07 mm hoch; in x auf 68 % gestaucht → breitestes Paar A|B 3,9 mm, Lücke ≥ 1,2 mm, senkrechter Strich ≈ 1,05 mm.
+            bs = 6; bx = 0.68; kap = 1.012 * bs; luft = 2;
             for (i = [0:3]) {
-                dy = (i % 2 == 0) ? 0 : 7.2;
-                gravur(["A", "B", "C", "D"][i], P(16.5 + i*5.08, 0)[0], 17.0 + dy, 6.5, "center", 0.85);
-                gravur(["E", "F", "G", "H"][i], P(10 + i*5.08, 0)[0], aus_h - 17.0 - dy, 6.5, "center", 0.85);
+                gravur(["A", "B", "C", "D"][i], P(16.5 + i*5.08, 0)[0], P(0, 85.5)[1] + 3.5 + luft, bs, "center", bx, "baseline");
+                gravur(["E", "F", "G", "H"][i], P(10 + i*5.08, 0)[0], P(0, 6.5)[1] - 3.5 - luft - kap, bs, "center", bx, "baseline");
             }
-            gravur("U", 8.5, usb[1], 6.5, "center", 0.85);
-            // Legende (Buchstabe = Funktion), zwei Spalten, Höhe ≈ 5 mm, in x auf 85 % gestaucht
-            for (k = [0:3]) {
-                gravur(["A  ÖL", "B  GEBER", "C  GND", "D  +12V"][k], 14, 64 - k*7, 5.0, "left", 0.85);
-                gravur(["E  TANK-A", "F  TANK-B", "G  TOG", "H  ABS"][k], 47, 64 - k*7, 5.0, "left", 0.85);
+            gravur("U", 5, usb[1], bs, "center", bx);   // linke Kante 3,3 mm vom Deckelrand, mittig auf der USB-Öffnung
+            // Legende rechts neben den Öffnungen, eine Spalte in Lage-Reihenfolge (oben E–H, Mitte U, unten A–D), Höhe 5,06 mm, x 85 %.
+            // Buchstaben-Spalte zentriert bei leg_x, Funktion links bündig bei leg_x + 4,4; Zeilenraster 9 mm, Block mittig auf dem Deckel.
+            // Breite (gemessen): A-Hälfte 2,2 + „12V KL15“ bis leg_x + 34,7 → Block 37 mm, Rand je ≈ 6 mm (X1-Öffnung | Deckelkante).
+            // „+“ weggelassen: sein senkrechter Strich wäre bei x 85 % nur 0,7 mm breit.
+            leg_x = 41.5; leg_z = 9;
+            leg = [["E", "TANK-A"], ["F", "TANK-B"], ["G", "TOG"], ["H", "ABS"], ["U", "USB"],
+                   ["A", "ÖL"], ["B", "GEBER"], ["C", "GND"], ["D", "12V KL15"]];
+            for (k = [0:8]) {
+                y = aus_h/2 + (4 - k) * leg_z - 1.012 * 5.0 / 2;
+                gravur(leg[k][0], leg_x, y, 5.0, "center", 0.85, "baseline");
+                gravur(leg[k][1], leg_x + 4.4, y, 5.0, "left", 0.85, "baseline");
             }
-            gravur("(Kl.15)", 14 + 9.5, 36, 5.0, "left", 0.85);
-            gravur("U  USB", 47, 36, 5.0, "left", 0.85);
         }
         // Rastnuten passend zu den Nasen (mittig → spiegelsymmetrisch): 1,6 mm hoch (Nase 1,0), montiert z 26,1 … 27,7
         for (y = [wand + tol - 0.01, aus_h - wand - tol - 0.7]) translate([aus_w/2 - 8.5, y, gesamt_h + deckel_t - (rast_z - 0.3 + 1.6)]) cube([17, 0.71, 1.6]);
