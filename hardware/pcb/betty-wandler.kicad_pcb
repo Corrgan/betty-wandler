@@ -9599,7 +9599,7 @@
 				)
 			)
 		)
-		(property "Value" "AQY212GS"
+		(property "Value" "GAQY412S"
 			(at 0 3.5 90)
 			(layer "F.Fab")
 			(uuid "524242dd-ba95-435e-b3ad-7aa4ae901767")
@@ -11658,7 +11658,7 @@
 				)
 			)
 		)
-		(property "Value" "AQY212GS"
+		(property "Value" "GAQY412S"
 			(at 0 3.5 90)
 			(layer "F.Fab")
 			(uuid "7225e030-81b8-47d1-9140-83608bf475c0")
@@ -12140,7 +12140,7 @@
 				)
 			)
 		)
-		(property "Value" "AQY212GS"
+		(property "Value" "GAQY412S"
 			(at 0 3.5 90)
 			(layer "F.Fab")
 			(uuid "f44d13e5-c26e-4194-b9ec-62c65ea3dc25")

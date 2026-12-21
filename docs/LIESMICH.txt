@@ -1,5 +1,5 @@
 BETTY-WANDLER v2 – Tankanzeige (T3-Geber → Audi-A6-C5-Kombi) + Öltemperatur/TOG + ABS-Leuchte (ArduinoTog)
-Stand 20.12.2026 – Entwurf (Review + Swarm-Abnahme 20.12.2026 eingearbeitet), noch nicht gebaut/getestet.
+Stand 21.12.2026 – Entwurf (Review + Swarm-Abnahme 20.12.2026; 21.12.: K1–K3 als Öffner, Ausfall = „leer“), noch nicht gebaut/am Kombi getestet.
 Schreibweise: „D2…D11“ und „D5/D6“ sind Pins des Arduino Nano, keine Bauteile auf der Platine (Bauteile: D1, D2, D3, D4, DA1, DD1, DT1).
 
 BESTELLEN BEI JLCPCB (bestückt)
@@ -8,7 +8,9 @@ BESTELLEN BEI JLCPCB (bestückt)
 3. BOM: hardware/pcb/fertigung/BOM-JLCPCB.csv, CPL: hardware/pcb/fertigung/CPL-JLCPCB.csv hochladen.
    LCSC-Nummern sind eingetragen. Jede Nummer wurde am 20.12.2026 auf der LCSC-Detailseite (lcsc.com/product-detail/C…) gegen Wert, Gehäuse, Toleranz und Spannung/Leistung gelesen und stimmt
    (R1 siehe unten). NICHT auf den Seiten angegeben und deshalb ungeprüft: Basic/Extended-Status und Lagerbestand → vor der Bestellung live ansehen.
-   - K1–K8 PhotoMOS: nur Panasonic AQY212GS (C719745: SOP-4-2.54 mm, 60 V, 1 A). Keine „ähnlichen“ Typen: G3VM-61A1 und AQY212EH sind DIP-4 und passen nicht; G3VM-61G1 (SOP-4) ist abgekündigt.
+   - K1–K3 PhotoMOS ÖFFNER (1 Form B): SUPSiC GAQY412S (C7435116: SOP-4-2.54 mm, 60 V, 0,5 A; Lötbild laut Datenblatt 6,0 × 2,54 mm, Pads 0,8 × 1,2 = Footprint). NICHT mit K4–K8 vertauschen und keinen Schließer einsetzen,
+     sonst zeigt ein Ausfall „voll“. In der JLC-Vorschau Pin 1 prüfen, Bestand live ansehen.
+   - K4–K8 PhotoMOS SCHLIESSER: nur Panasonic AQY212GS (C719745: SOP-4-2.54 mm, 60 V, 1 A). Keine „ähnlichen“ Typen: G3VM-61A1 und AQY212EH sind DIP-4 und passen nicht; G3VM-61G1 (SOP-4) ist abgekündigt.
    - F1: 1812L050/30 (PTC 0,5 A hold, 30 V; C151168) – NICHT die 15-V-Variante 1812L050.
    - D1 SS34 nur als SMA-Typ (C115205, „SMA(DO-214AC)“; SMC-Typen passen nicht auf den Footprint). D2 SMBJ18CA (C330065), D3/D4 SMAJ12A (C113957), DA1/DT1 SMAJ15A (C353478).
    - DD1 BAT54 (C106920, Diodes BAT54-7-F, SOT-23, 30 V/200 mA): Die LCSC-Seite nennt die Pinbelegung nicht (nur als Bild). Nach NXP/Nexperia gilt für das Einzel-BAT54 Pin 1 = Anode, 2 = n.c., 3 = Kathode
@@ -44,13 +46,13 @@ AUFBAU
 
 EINMESSEN (USB, Serieller Monitor 115200, „Neue Zeile“; eine Zeile nach der anderen senden, nicht mehrere auf einmal einfügen)
 1. Kombi: „ohm 50“, „ohm 100“ … eingeben und notieren, welcher Wert leer/¼/½/¾/voll zeigt (Nadel ist träge, ~30 s warten). Zahlen mit Punkt oder Komma, 0…600; ungültige Eingaben werden mit Fehlermeldung abgelehnt.
-   Der Kombi-Ausgang reicht von ≈ 2,8 Ω (Minimum = 8 × R_ON, auch „ohm 0“ ergibt 2,8 Ω) bis 375 Ω; im Bereich 65…280 Ω ist die größte Stufenlücke 3,95 Ω (Host-Test). RC1 ist deshalb 120 Ω statt 270 Ω (die Kette hatte eine Lücke 255…272 Ω).
+   Der Kombi-Ausgang reicht von ≈ 4,2 Ω (Minimum = 5 × 0,35 + 3 × 0,8 Ω, auch „ohm 0“ ergibt 4,2 Ω) bis 375 Ω; im Bereich 65…280 Ω ist die größte Stufenlücke 3,95 Ω (Host-Test). RC1 ist deshalb 120 Ω statt 270 Ω (die Kette hatte eine Lücke 255…272 Ω).
 2. Tank: „neu“ (leert die Tabelle), dann beim Tanken je Füllstand (leer, ¼, ½, ¾, voll) „hier <kombi-ohm>“ – der Punkt wird mit dem gerade gemessenen (geglätteten) Geber-Ω angehängt, Reihenfolge egal (wird sortiert, max. 8 Punkte).
    „hier“ lehnt ab, wenn der Geber offen/kurzgeschlossen ist oder noch kein gültiger Wert vorliegt (nie 9999 in der Tabelle), und warnt, wenn der Rohwert um > 2 Ω vom geglätteten abweicht (dann ~30 s warten und wiederholen).
    „status“ zeigt den Geber-Ω-Wert; „punkt <i> <geber> <kombi>“ überschreibt einen vorhandenen Punkt. Die Anzeige ist über ca. 10 s geglättet (gegen Schwappen), Änderungen brauchen also etwas Zeit.
 3. „tabelle“ prüfen, „speichern“ (mit Prüfsumme), „auto“. Eine alte Tabelle ohne Prüfsumme (frühere Firmware) oder eine beschädigte wird verworfen: Standardtabelle + Hinweis, neu einmessen.
-   „status“ warnt bei Geber-Leitungsbruch: „offen“ wird erst nach 5 offenen Messungen in Folge (≈ 1,7 s) übernommen und als leer angezeigt; ein einzelner Aussetzer des Schleifers wird ignoriert (bis dahin gilt der letzte gültige Wert).
-   Kurzschluss nach Masse wird als voll angezeigt (so entworfen, nur per USB sichtbar). Umschalten der Relaisstufe mit Hysterese 1 Ω (weniger Flattern/Zwischenwerte).
+   „status“ warnt bei Geber-Leitungsbruch: „offen“ wird erst nach 5 offenen Messungen in Folge (≈ 1,7 s) übernommen und als leer angezeigt (fest 65 Ω, unabhängig von der Tabelle); ein einzelner Aussetzer des Schleifers wird ignoriert (bis dahin gilt der letzte gültige Wert).
+   Kurzschluss nach Masse (Geber < 20 Ω) wird nach denselben 5 Messungen ebenfalls als leer angezeigt (fest 65 Ω). „ohm <wert>“ hat auch bei Geberfehler Vorrang. Umschalten der Relaisstufe mit Hysterese 1 Ω (weniger Flattern/Zwischenwerte).
 Öltemperatur: Schwellen/Pulse unverändert aus ArduinoTog; „status“ zeigt Rohwert + Stufe.
 
 DATEIEN (Pfade im Repo)
@@ -93,7 +95,16 @@ KÜHLUNG / GEHÄUSE-DRUCK
 - Modulhöhe 10,1 mm über der Platine (Oberkante 18,7 mm über dem Gehäuseboden) bis zur Deckel-Unterseite (29 mm): ≥ 10 mm Luft.
 - Die Erwärmung ist nur gerechnet, nicht gemessen: nach dem Aufbau im Stand bei Zündung an ~30 min Gehäuse/Modul befühlen bzw. mit Thermometer messen.
 
+AUSFALLVERHALTEN (21.12.2026)
+- Ohne Strom (12 V weg, 5 V weg, Nano fehlt, Reset, Bootloader, Flashen) sind K1–K3 zu und K4–K8 offen: rechnerisch ≈ 65,5 Ω (max. 67,6 Ω) = „leer“.
+- Geber offen oder kurzgeschlossen (< 20 Ω): fest 65 Ω.
+- NICHT abgedeckt: (1) hängender Nano mit gehaltenen Pins – der letzte Wert bleibt stehen, auch „voll“ (kein Watchdog; der alte Bootloader verträgt ihn vermutlich nicht);
+  (2) lose Ausgangsklemme A/B oder Drahtbruch zum Kombi, B ohne Masse – der Ausgang ist dann offen; (3) fehlende Masse an Klemme C – Verhalten unbestimmt;
+  (4) Defekt eines Relais, Kettenwiderstands oder einer Lötstelle im Betrieb.
+- VOR DEM EINBAU am Kombi testen (Zündung an, je ~30 s warten): (a) Tankleitung offen (Klemme A abziehen), (b) ≈ 66 Ω („ohm 66“), (c) ≈ 5 Ω („ohm 5“).
+  Zeigt das Kombi offen als „voll“ oder die ≈ 5 Ω als Fehler, ist das für die Bewertung der Restfälle wichtig; (b) muss „leer“ zeigen. Die Kennlinie beruht auf Forenwerten.
+
 BEKANNTE GRENZEN (nur Doku)
 - „speichern“ blockiert ca. 0,25 s (EEPROM schreiben) in der TOG-Pause; ein TOG-Puls kann dabei einige ms zu spät kommen (nur beim Einmessen, harmlos).
-- Start/Reset: Der Ausgang steht ≥ 0,2 s auf „leer“ (alle Relais offen), bis die erste Messung da ist – Kombi-Verhalten dabei ungeprüft.
+- Start/Reset: Bis zur ersten gültigen Messung (bei Geberfehler ≈ 1,7 s) steht der Ausgang stromlos auf ≈ 65,5 Ω = „leer“ – Kombi-Verhalten dabei ungeprüft.
 - Strom der PhotoMOS-LEDs (je ~5 mA, Summe ≈ 45 mA) und die Last des Nano (≈ 50 mA) sind gerechnet/angenommen, nicht gemessen.

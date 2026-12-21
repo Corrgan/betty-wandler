@@ -3,8 +3,12 @@
   mit Audi-A6-C5-Kombi. Platine „Betty-Wandler v1“ (22.11.2026).
 
   Tank:  T3-Tankgeber an Klemme GEBER (gegen Masse, 150 Ω Pull-up auf der Platine) → A2.
-         Ausgang: 8 Widerstände in Reihe (2,0 … 120 Ω), je per PhotoMOS-Relais überbrückt → Kombi sieht ≈ 2,8 … 375 Ω
-         (Minimum = 8 × R_ON, nicht 0 Ω; „ohm 0“ ergibt 2,8 Ω). Größte Stufenlücke im Bereich 65 … 280 Ω: 3,95 Ω.
+         Ausgang: 8 Widerstände in Reihe (2,0 … 120 Ω), je per PhotoMOS-Relais überbrückt → Kombi sieht ≈ 4,2 … 375 Ω
+         (Minimum = 5 × R_ON + 3 × R_ON_B, nicht 0 Ω; „ohm 0“ ergibt 4,2 Ω). Größte Stufenlücke im Bereich 65 … 280 Ω: 3,95 Ω.
+         Ausfallverhalten: K1–K3 (120/130/62 Ω) sind Öffner (stromlos ZU), K4–K8 Schließer. Stromlos (12 V/5 V weg, Nano fehlt,
+         Reset, Bootloader) liegen ≈ 65,5 Ω am Ausgang = „leer“. Geber offen oder kurzgeschlossen → fest 65 Ω.
+         NICHT abgedeckt: hängender Nano mit gehaltenen Pins (letzter Wert bleibt, kein Watchdog), lose Ausgangsklemme/Draht,
+         fehlende Masse.
          Umrechnung Geber-Ω → Kombi-Ω über eine Kalibriertabelle im EEPROM (per USB einmessen, s. u.).
   Öl:    Fühler an Klemme OEL (1 kΩ Pull-up) → A1, Schwellen + Pulsmuster unverändert aus ArduinoTog
          (arduino_tog_new.ino), aber ohne delay(): läuft nicht blockierend neben der Tankanzeige.
@@ -33,12 +37,16 @@
 const uint8_t PIN_TOG = 6, PIN_ABS = 5;
 const uint8_t PIN_OEL = A1, PIN_GEBER = A2;
 const uint8_t RELAIS[8] = {2, 3, 4, 7, 8, 9, 10, 11};                 // überbrücken RC8..RC1
+const uint8_t OEFFNER = 0xE0;        // Bit 5..7 = D9, D10, D11 (K3, K2, K1: GAQY412S, Öffner): Pin HIGH = Relais OFFEN
 // 120 Ω statt 270 Ω: sonst Lücke 255…272 Ω (270 > Summe der übrigen 255,1 Ω); jetzt größte Lücke im Bereich 65…280 Ω = 3,95 Ω
 const float   R_KETTE[8] = {2.0, 3.9, 8.2, 16.0, 33.0, 62.0, 130.0, 120.0}; // Ω, zu RELAIS[i]; Summe 375,1 Ω
-const float   R_ON = 0.35;           // PhotoMOS-Durchlasswiderstand AQY212GS (Datenblatt: typ. 0,34 Ω, max. 0,7 Ω; nach dem Aufbau ggf. nachmessen)
+const float   R_ON = 0.35;           // Schließer K4–K8, AQY212GS (Datenblatt: typ. 0,34 Ω, max. 0,7 Ω; nach dem Aufbau ggf. nachmessen)
+const float   R_ON_B = 0.8;          // Öffner K1–K3, GAQY412S (Datenblatt: typ. 0,8 Ω, max. 1,5 Ω)
 const float   R_PULLUP_GEBER = 150.0;
 const float   HYSTERESE = 1.0;       // Ω: im Normalbetrieb nur umschalten, wenn die neue Stufe um mehr als das besser trifft (kein Flattern/Zwischenwerte)
-const uint8_t OFFEN_N = 5;           // „Geber offen“ erst nach so vielen Messungen in Folge (≈ 1,7 s) anzeigen
+const float   GEBER_KURZ = 20.0;     // Ω: darunter Kurzschluss (der Geber liefert 36 … 170 Ω)
+const float   OHM_FEHLER = 65.0;     // Ω am Ausgang bei Geberfehler = „leer“, unabhängig von der Tabelle
+const uint8_t FEHLER_N = 5;          // Geberfehler erst nach so vielen Messungen in Folge (≈ 1,7 s) übernehmen
 
 // ---------------- Öl / TOG (aus ArduinoTog, unverändert) ----------------
 const int ANALOG_VALUES[] = {983, 939, 915, 889, 863, 839, 815, 782, 755, 726, 700, 663, 645, 621, 583, 502, 473, 449, 414, 384, 359, 332, 0};
@@ -83,9 +91,10 @@ float geberOhm = 0, kombiSoll = 0, kombiIst = 0;
 float geberGlatt = -1;               // geglätteter Geber-Ω, −1 = noch keine gültige Messung
 int oelRoh = 0; uint8_t oelStufe = NUM_LEVELS - 1;
 bool festModus = false; float festOhm = 0;
-uint8_t aktiveMaske = 0x00;          // nach setup() sind alle Relais offen
-bool geberOffen = false;             // erst nach OFFEN_N offenen Messungen in Folge wahr
-uint8_t offenZaehler = 0;
+uint8_t aktiveMaske = OEFFNER;       // Bit = Widerstand überbrückt; nach setup() (alle Pins LOW) sind nur die Öffner zu
+bool geberFehler = false;            // offen oder kurz; erst nach FEHLER_N fehlerhaften Messungen in Folge wahr
+bool geberKurz = false;              // Art des bestätigten Fehlers
+uint8_t fehlerZaehler = 0;
 
 // ---------------- Hilfen ----------------
 float leseGeberOhm() {
@@ -108,8 +117,13 @@ float interpol(float g) {
 // Beste Relais-Kombination für den Zielwiderstand (Bit gesetzt = Relais zu = Widerstand überbrückt)
 float ohmVonMaske(uint8_t m) {
   float r = 0;
-  for (uint8_t i = 0; i < 8; i++) r += (m & (1 << i)) ? R_ON : R_KETTE[i];
+  for (uint8_t i = 0; i < 8; i++) r += (m & (1 << i)) ? ((OEFFNER & (1 << i)) ? R_ON_B : R_ON) : R_KETTE[i];
   return r;
+}
+// Relais i schließen (überbrücken) oder öffnen; beim Öffner ist die LED genau dann an, wenn er offen sein soll
+void schalte(uint8_t i, bool zu) {
+  bool oeffner = OEFFNER & (1 << i);
+  digitalWrite(RELAIS[i], (zu != oeffner) ? HIGH : LOW);
 }
 void setzeAusgang(float ziel, float hyst) {
   uint8_t best = 0; float bestFehler = 1e9;
@@ -120,9 +134,9 @@ void setzeAusgang(float ziel, float hyst) {
   // Hysterese: bleibt die aktuelle Stufe höchstens hyst Ω schlechter als die beste, nicht umschalten
   if (fabs(ohmVonMaske(aktiveMaske) - ziel) - bestFehler <= hyst) best = aktiveMaske;
   if (best != aktiveMaske) {
-    // erst schließen, dann öffnen → kein kurzer „offener“ Zustand (= Tank leer-Sprung) beim Umschalten
-    for (uint8_t i = 0; i < 8; i++) if (best & (1 << i)) digitalWrite(RELAIS[i], HIGH);
-    for (uint8_t i = 0; i < 8; i++) if (!(best & (1 << i))) digitalWrite(RELAIS[i], LOW);
+    // erst überbrücken, dann öffnen → dazwischen kein höherer Widerstand (= Sprung Richtung „voll“)
+    for (uint8_t i = 0; i < 8; i++) if (best & (1 << i)) schalte(i, true);
+    for (uint8_t i = 0; i < 8; i++) if (!(best & (1 << i))) schalte(i, false);
     aktiveMaske = best;
   }
   kombiIst = ohmVonMaske(best);
@@ -192,9 +206,9 @@ void befehl(char *c) {
     Serial.print(F(" / ist ")); Serial.print(kombiIst); Serial.print(F(" Ohm (Maske 0x")); Serial.print(aktiveMaske, HEX);
     Serial.print(F(")  Oel roh ")); Serial.print(oelRoh); Serial.print(F(" Stufe ")); Serial.print(oelStufe);
     Serial.println(festModus ? F("  [FEST]") : F(""));
-    if (geberOffen) Serial.println(F("!! Geber offen/Leitungsbruch (wird als leer angezeigt)"));
-    else if (offenZaehler) Serial.println(F("(Geber meldet offen - noch nicht lange genug, letzter gueltiger Wert bleibt)"));
-    else if (geberOhm < 2) Serial.println(F("!! Geber-Kurzschluss nach Masse? (wird als voll angezeigt)"));
+    if (geberFehler) Serial.println(geberKurz ? F("!! Geber-Kurzschluss nach Masse (wird als leer angezeigt)")
+                                              : F("!! Geber offen/Leitungsbruch (wird als leer angezeigt)"));
+    else if (fehlerZaehler) Serial.println(F("(Geber meldet Fehler - noch nicht lange genug, letzter gueltiger Wert bleibt)"));
   } else if (!strcmp(cmd, "ohm")) {
     char *w = strtok(NULL, " "); float v;
     if (!w) hilfe();
@@ -214,7 +228,7 @@ void befehl(char *c) {
     if (!d) hilfe();
     else if (!leseZahl(d, 0, 600, k)) zahlFehler(F("Kombi-Ohm (0..600)"));
     else if (tab.n >= 8) Serial.println(F("Tabelle voll (8 Punkte) - erst \"neu\" oder \"punkt <i> ...\""));
-    else if (geberOffen || geberGlatt < 0 || geberOhm < 2 || geberOhm > 1000) Serial.println(F("Fehler: kein gueltiger Geber-Wert (offen, Kurzschluss oder noch keine Messung) - nichts gespeichert"));
+    else if (geberFehler || geberGlatt < 0 || geberOhm < GEBER_KURZ || geberOhm > 1000) Serial.println(F("Fehler: kein gueltiger Geber-Wert (offen, Kurzschluss oder noch keine Messung) - nichts gespeichert"));
     else {
       float roh = leseGeberOhm();
       if (roh < 1000 && fabs(roh - geberOhm) > 2.0) { Serial.print(F("Hinweis: Rohwert ")); Serial.print(roh); Serial.println(F(" Ohm weicht vom geglaetteten ab - evtl. noch ~30 s warten und wiederholen")); }
@@ -242,7 +256,7 @@ void leseSeriell() {
 void setup() {
   pinMode(PIN_TOG, OUTPUT); digitalWrite(PIN_TOG, LOW);
   pinMode(PIN_ABS, OUTPUT); digitalWrite(PIN_ABS, HIGH);       // MOSFET an → ABS-Leitung an Masse (wie bisher D5 LOW)
-  for (uint8_t i = 0; i < 8; i++) { pinMode(RELAIS[i], OUTPUT); digitalWrite(RELAIS[i], LOW); }
+  for (uint8_t i = 0; i < 8; i++) { pinMode(RELAIS[i], OUTPUT); digitalWrite(RELAIS[i], LOW); }   // wie stromlos ≈ 65,5 Ω
   Serial.begin(115200);
   EEPROM.get(0, tab);
   Serial.println(F("Betty-Wandler v1"));
@@ -267,18 +281,19 @@ void loop() {
     leseOel();
     float g = leseGeberOhm();
     bool neuBerechnen = true;
-    if (g >= 1000) {                          // „offen“: erst nach OFFEN_N Messungen in Folge übernehmen, bis dahin letzten gültigen Wert halten; 9999 nie in den Mittelwert
-      if (offenZaehler < 255) offenZaehler++;
-      if (offenZaehler >= OFFEN_N) { geberOffen = true; geberOhm = 9999; }
-      else neuBerechnen = false;              // noch nicht bestätigt: letzten Wert/Ausgang halten
+    bool offen = g >= 1000, kurz = g < GEBER_KURZ;
+    if (offen || kurz) {                      // Fehler erst nach FEHLER_N Messungen in Folge übernehmen, bis dahin letzten gültigen Wert halten; nie in den Mittelwert
+      if (fehlerZaehler < 255) fehlerZaehler++;
+      if (fehlerZaehler >= FEHLER_N) { geberFehler = true; geberKurz = kurz; geberOhm = g; }
+      else neuBerechnen = festModus;          // noch nicht bestätigt: letzten Wert/Ausgang halten („ohm <wert>“ gilt trotzdem)
     } else {
       // Gleitender Mittelwert gegen Schwappen im Tank: Faktor 0,035 bei ≈ 0,35 s Messabstand → Zeitkonstante ≈ 10 s
-      // Filter neu setzen beim Start und beim Übergang offen → gültig
-      geberGlatt = (geberGlatt < 0 || geberOffen) ? g : geberGlatt + (g - geberGlatt) * 0.035;
-      geberOhm = geberGlatt; geberOffen = false; offenZaehler = 0;
+      // Filter neu setzen beim Start und beim Übergang Fehler → gültig
+      geberGlatt = (geberGlatt < 0 || geberFehler) ? g : geberGlatt + (g - geberGlatt) * 0.035;
+      geberOhm = geberGlatt; geberFehler = false; fehlerZaehler = 0;
     }
     if (neuBerechnen) {
-      kombiSoll = festModus ? festOhm : interpol(geberOhm);
+      kombiSoll = festModus ? festOhm : (geberFehler ? OHM_FEHLER : interpol(geberOhm));
       setzeAusgang(kombiSoll, festModus ? 0.0 : HYSTERESE);
     }
   }

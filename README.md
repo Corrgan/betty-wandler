@@ -7,7 +7,7 @@ Ein Nano erledigt drei Aufgaben:
 | Funktion | Was sie macht |
 |---|---|
 | **TOG / Öltemperatur** | Emuliert den pulscodierten Öltemperaturgeber (TOG), den das Kombi erwartet – auf Basis eines normalen VW-Öltemperaturfühlers (A1). Keine Warnungen, Anzeige funktioniert. |
-| **Tankanzeige** | Liest den originalen (alten) Tankgeber (A2) und steuert den Tankeingang des Kombis über ein schaltbares Widerstandsnetz (PhotoMOS-Relais). Die Kennlinie wird per USB eingemessen und im EEPROM gespeichert. |
+| **Tankanzeige** | Liest den originalen (alten) Tankgeber (A2) und steuert den Tankeingang des Kombis über ein schaltbares Widerstandsnetz (PhotoMOS-Relais: drei Öffner, fünf Schließer – ohne Strom steht der Ausgang auf „leer“, ≈ 65,5 Ω; nicht abgedeckt: hängender Nano, lose Ausgangsklemme, fehlende Masse). Die Kennlinie wird per USB eingemessen und im EEPROM gespeichert. |
 | **Warnleuchten-Ausgang** | Open-Drain-Ausgang (Nano-Pin D5, MOSFET), der eine Warnleuchten-Leitung des Kombis (z. B. ABS) nach Masse ziehen kann. |
 
 > ⚠️ **Stand: Entwurf, noch nicht gebaut oder im Fahrzeug getestet** (v2, 20.12.2026; Review und Swarm-Abnahme eingearbeitet: Schaltreglermodul statt Linearregler, Entprellung/CRC in der Firmware, neues Gehäuse mit Buchstaben-Legende). Nutzung auf eigene Gefahr – das Ding hängt an der Fahrzeugelektrik.

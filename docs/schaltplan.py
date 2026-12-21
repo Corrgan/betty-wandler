@@ -1,9 +1,9 @@
-"""Schaltplan-Übersicht Betty-Wandler (Tank + TOG/Öltemperatur) als SVG → schaltplan.png (Stand 20.12.2026 (Swarm-Abnahme), aus platine.py/Firmware abgeglichen)."""
+"""Schaltplan-Übersicht Betty-Wandler (Tank + TOG/Öltemperatur) als SVG → schaltplan.png (Stand 21.12.2026 (Öffner K1–K3), aus platine.py/Firmware abgeglichen)."""
 W, H = 1500, 1060
 TXT, MUT, LINE, ACC = "#1a1a19", "#6b6a64", "#1a1a19", "#2a78d6"
 o = [f'<rect width="{W}" height="{H}" fill="#fcfcfb"/>',
      f'<text x="30" y="42" font-size="28" font-weight="700" fill="{TXT}">Betty-Wandler – Schaltplan (Tankgeber + Öltemperatur/TOG + ABS)</text>',
-     f'<text x="30" y="70" font-size="16" fill="{MUT}">Arduino Nano gesteckt · JLCPCB bestückt · Stand = Platine/Firmware 20.12.2026 (Swarm-Abnahme), Werte aus platine.py · D2…D11 = Arduino-Nano-Pins</text>']
+     f'<text x="30" y="70" font-size="16" fill="{MUT}">Arduino Nano gesteckt · JLCPCB bestückt · Stand = Platine/Firmware 21.12.2026, Werte aus platine.py · D2…D11 = Arduino-Nano-Pins</text>']
 
 
 def box(x, y, w, h, title, lines, col=LINE):
@@ -42,7 +42,7 @@ wire([(280, 185), (290, 185), (290, 620), (330, 620)], "Öl")
 wire([(690, 620), (760, 620)], "A1")
 
 # Relais-Kette
-box(1130, 110, 340, 560, "Widerstands-Kette Tank", ["8 Widerstände in Reihe (RC1…RC8):", "120 · 130 · 62 · 33 Ω", "16 · 8,2 · 3,9 · 2,0 Ω", "= ≈ 2,8 … 375 Ω (Lücken ≤ 4 Ω)", "", "jeder überbrückt von einem", "PhotoMOS-Relais K1–K8", "(AQY212GS, SOP-4, Raster 2,54 mm,", " Ron typ. 0,34 Ω)", "", "Relais-LED: Arduino-Pin", "→ RL 680 Ω → LED → Masse", "", "Kombi sieht zwischen A und B", "genau den gewählten Widerstand,", "galvanisch getrennt vom Arduino"], ACC)
+box(1130, 110, 340, 560, "Widerstands-Kette Tank", ["8 Widerstände in Reihe (RC1…RC8):", "120 · 130 · 62 · 33 Ω", "16 · 8,2 · 3,9 · 2,0 Ω", "= ≈ 4,2 … 375 Ω (Lücken ≤ 4 Ω)", "jeder überbrückt von einem PhotoMOS:", "K1–K3 (120 · 130 · 62 Ω): ÖFFNER", " GAQY412S, stromlos ZU", "K4–K8: Schließer AQY212GS", "(SOP-4, Raster 2,54 mm)", "stromlos ≈ 65,5 Ω = „leer“", "Relais-LED: Arduino-Pin", "→ RL 680 Ω → LED → Masse", "", "Kombi sieht zwischen A und B", "genau den gewählten Widerstand,", "galvanisch getrennt vom Arduino"], ACC)
 wire([(1060, 400), (1130, 400)], "8× Steuer")
 wire([(1300, 670), (1300, 685), (150, 685), (150, 700)], "Tank A/B")
 

@@ -9,7 +9,8 @@ SMAJ15A TVS-Diode unidirektional (Vwm 15V),"DA1,DT1",SMA,C353478
 BAT54 Schottky 30V 200mA SOT-23 (Pin 1 Anode / Pin 3 Kathode),DD1,SOT-23,C106920
 "PTC-Sicherung 1812L050/30 (0.5A hold, 30V)",F1,1812,C151168
 Buchsenleiste 1x15 2.54mm gerade (THT),"J3,J4",PinSocket 1x15,
-"PhotoMOS-Relais Panasonic AQY212GS 60V 1.0A (SOP-4 GU, Anschlussraster 2.54mm)","K1,K2,K3,K4,K5,K6,K7,K8",SOP-4 2.54mm,C719745
+"PhotoMOS-Relais OEFFNER (1 Form B, stromlos zu) SUPSiC GAQY412S 60V 0.5A SOP-4 2.54mm","K1,K2,K3",SOP-4 2.54mm,C7435116
+"PhotoMOS-Relais SCHLIESSER (1 Form A) Panasonic AQY212GS 60V 1.0A (SOP-4 GU, Anschlussraster 2.54mm)","K4,K5,K6,K7,K8",SOP-4 2.54mm,C719745
 AO3400A N-MOSFET 30V 5.7A Logic-Level,Q1,SOT-23,C20917
 Widerstand 150Ω 5% 2010 (0.75W),R1,2010,C327430
 Widerstand 10kΩ 1% 0805,"R2,R4",0805,C17414

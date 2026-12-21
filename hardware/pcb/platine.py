@@ -5,6 +5,8 @@ Netze/Belegung (22.11.2026):
   TOG:   Nano-Pin D6 → R5 1k → X2/3 (wie ArduinoTog direkt, Strom begrenzt); BAT54 DD1 (Anode D6-Knoten hinter R5, Kathode +5V) klemmt den Nano-Pin bei Überspannung am TOG-Draht auf +5V+0,3V, DT1 SMAJ15A gegen Bordspannungsspitzen
   ABS:   D5 → R6 100Ω → Q1 AO3400A (Drain → X2/4, zieht Leitung nach Masse; Code: D5 HIGH = Warnung unterdrückt)
   Versorgung: X1 +12V (Zündungsplus Kl. 15) → F1 PTC 30V → D2 TVS SMBJ18CA (bidirektional, vor der Verpoldiode) → D1 SS34 → C1 → U1 Schaltreglermodul Traco TSR 1-2450 (SIP-3: 1 +Vin, 2 GND, 3 +Vout; 78xx-pinkompatibel) → +5V (C2, C3) → Nano 5V
+Ausfallverhalten (21.12.2026): K1–K3 (RC1–RC3 = 120/130/62 Ω) sind Öffner GAQY412S (gleiches SOP-4-Lötbild, stromlos geschlossen),
+K4–K8 Schließer AQY212GS → stromlos ≈ 65,5 Ω („leer“).
 Relais-Steuerung: Nano-Pins D2,D3,D4,D7,D8,D9,D10,D11 (Nano-Pins D5/D6 für TOG/ABS; auf der Platine gibt es keine Bauteile D5/D6).
 Stand 20.12.2026 (Review + Swarm-Abnahme): PhotoMOS auf echtes AQY212GS-Raster (2,54 mm), F1 1812L050/30, Schaltreglermodul statt L78M05+R8,
 RL 680Ω, RC1 120Ω (Kettenlücke), TVS Öl/Geber SMAJ12A, 2 zusätzliche Befestigungslöcher links, TVS vor Verpoldiode,
@@ -94,7 +96,7 @@ LEVEL = {"D2": 1, "D3": 2, "D4": 3, "D7": 4, "D8": 5, "D9": 6, "D10": 7, "D11": 
 Ly = lambda k: YA - 2.6 - (k - 1) * 1.4
 chain = []
 for i, (x, d) in enumerate(zip(REL_X, DRV)):
-    K = place(f"K{i+1}", "Package_SO", "SO-4_4.4x4.3mm_P2.54mm", x, YK, 90, "AQY212GS")
+    K = place(f"K{i+1}", "Package_SO", "SO-4_4.4x4.3mm_P2.54mm", x, YK, 90, "GAQY412S" if i < 3 else "AQY212GS")   # K1–K3 Öffner, K4–K8 Schließer
     RC = place(f"RC{i+1}", "Resistor_SMD", "R_1206_3216Metric", x, YC, 0, RVAL[d])
     RL = place(f"RL{i+1}", "Resistor_SMD", "R_0805_2012Metric", x - 1.27, YR, 90, "680R")
     a, b = f"KETTE{i}", f"KETTE{i+1}"

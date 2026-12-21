@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1060" font-family="DejaVu Sans, sans-serif"><rect width="1500" height="1060" fill="#fcfcfb"/>
 <text x="30" y="42" font-size="28" font-weight="700" fill="#1a1a19">Betty-Wandler – Schaltplan (Tankgeber + Öltemperatur/TOG + ABS)</text>
-<text x="30" y="70" font-size="16" fill="#6b6a64">Arduino Nano gesteckt · JLCPCB bestückt · Stand = Platine/Firmware 20.12.2026 (Swarm-Abnahme), Werte aus platine.py · D2…D11 = Arduino-Nano-Pins</text>
+<text x="30" y="70" font-size="16" fill="#6b6a64">Arduino Nano gesteckt · JLCPCB bestückt · Stand = Platine/Firmware 21.12.2026, Werte aus platine.py · D2…D11 = Arduino-Nano-Pins</text>
 <rect x="30" y="110" width="250" height="200" rx="8" fill="#ffffff" stroke="#1a1a19" stroke-width="2"/>
 <text x="42" y="136" font-size="18" font-weight="600" fill="#1a1a19">X1 Klemme Eingang</text>
 <text x="42" y="162" font-size="15" fill="#1a1a19">1  ÖL  (Öltemperatur-Fühler)</text>
@@ -62,13 +62,13 @@
 <text x="1142" y="162" font-size="15" fill="#1a1a19">8 Widerstände in Reihe (RC1…RC8):</text>
 <text x="1142" y="184" font-size="15" fill="#1a1a19">120 · 130 · 62 · 33 Ω</text>
 <text x="1142" y="206" font-size="15" fill="#1a1a19">16 · 8,2 · 3,9 · 2,0 Ω</text>
-<text x="1142" y="228" font-size="15" fill="#1a1a19">= ≈ 2,8 … 375 Ω (Lücken ≤ 4 Ω)</text>
-<text x="1142" y="250" font-size="15" fill="#1a1a19"></text>
-<text x="1142" y="272" font-size="15" fill="#1a1a19">jeder überbrückt von einem</text>
-<text x="1142" y="294" font-size="15" fill="#1a1a19">PhotoMOS-Relais K1–K8</text>
-<text x="1142" y="316" font-size="15" fill="#1a1a19">(AQY212GS, SOP-4, Raster 2,54 mm,</text>
-<text x="1142" y="338" font-size="15" fill="#1a1a19"> Ron typ. 0,34 Ω)</text>
-<text x="1142" y="360" font-size="15" fill="#1a1a19"></text>
+<text x="1142" y="228" font-size="15" fill="#1a1a19">= ≈ 4,2 … 375 Ω (Lücken ≤ 4 Ω)</text>
+<text x="1142" y="250" font-size="15" fill="#1a1a19">jeder überbrückt von einem PhotoMOS:</text>
+<text x="1142" y="272" font-size="15" fill="#1a1a19">K1–K3 (120 · 130 · 62 Ω): ÖFFNER</text>
+<text x="1142" y="294" font-size="15" fill="#1a1a19"> GAQY412S, stromlos ZU</text>
+<text x="1142" y="316" font-size="15" fill="#1a1a19">K4–K8: Schließer AQY212GS</text>
+<text x="1142" y="338" font-size="15" fill="#1a1a19">(SOP-4, Raster 2,54 mm)</text>
+<text x="1142" y="360" font-size="15" fill="#1a1a19">stromlos ≈ 65,5 Ω = „leer“</text>
 <text x="1142" y="382" font-size="15" fill="#1a1a19">Relais-LED: Arduino-Pin</text>
 <text x="1142" y="404" font-size="15" fill="#1a1a19">→ RL 680 Ω → LED → Masse</text>
 <text x="1142" y="426" font-size="15" fill="#1a1a19"></text>
